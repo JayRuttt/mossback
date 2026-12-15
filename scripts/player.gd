@@ -1,0 +1,287 @@
+extends CharacterBody3D
+## The tiny gardener: walking, the follow camera, and the E key.
+## Notice that this script never changes coins or plants itself. It asks the
+## Game script to do it (Game.request_plant and friends) and says who is asking.
+
+const WALK_SPEED := 8.0
+const SPRINT_MULTIPLIER := 1.5
+const BOOTS_MULTIPLIER := 1.3
+const JUMP_SPEED := 9.5
+const GRAVITY := 24.0
+const MOUSE_SENSITIVITY := 0.003
+const REACH := 2.4            # How close you need to be to a soil patch.
+
+var actor_id: int = Game.PLAYER_ID
+var frozen := false           ## True during cutscenes and menus.
+var selected_seed := "moss"
+var prompt_text := ""         ## What the E key would do right now (shown by the HUD).
+var prompt_usable := false
+
+# Set by main.gd
+var giant: Node3D
+var garden: Node3D
+var main: Node
+
+var camera: Camera3D
+var _camera_yaw: Node3D
+var _spring: SpringArm3D
+var _visual: Node3D
+var _feet: Array = []
+var _stack: Node3D
+var _stack_shown: Array = []
+var _action := {}
+var _repeat_timer := 0.0
+var _walk_cycle := 0.0
+var _time := 0.0
+
+
+func _ready() -> void:
+	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.6
+	_build_body()
+	_build_camera()
+
+
+# ------------------------------------------------------------------ movement --
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+
+	var input := Vector2.ZERO
+	if not frozen:
+		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if Input.is_action_just_pressed("jump") and is_on_floor():
+			velocity.y = JUMP_SPEED
+
+	# Move relative to where the camera is looking.
+	var direction := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, _camera_yaw.rotation.y)
+	var speed := WALK_SPEED
+	if Game.has_upgrade("boots"):
+		speed *= BOOTS_MULTIPLIER
+	if Input.is_action_pressed("sprint") and not frozen:
+		speed *= SPRINT_MULTIPLIER
+	var blend := minf(1.0, delta * (12.0 if is_on_floor() else 3.0))
+	velocity.x = lerpf(velocity.x, direction.x * speed, blend)
+	velocity.z = lerpf(velocity.z, direction.z * speed, blend)
+	move_and_slide()
+
+	# Fell out of the world somehow? Pop back onto the giant.
+	if global_position.y < -30.0 or global_position.length() > 400.0:
+		main.place_player_at_start()
+
+	_animate(delta, direction)
+
+
+func _animate(delta: float, direction: Vector3) -> void:
+	var ground_speed := Vector2(velocity.x, velocity.z).length()
+	if direction.length() > 0.1:
+		var target := atan2(-direction.x, -direction.z)
+		_visual.rotation.y = lerp_angle(_visual.rotation.y, target, minf(1.0, delta * 12.0))
+	if is_on_floor() and ground_speed > 0.5:
+		_walk_cycle += delta * ground_speed * 1.6
+	# A bouncy waddle, with feet that take turns.
+	_visual.position.y = absf(sin(_walk_cycle)) * 0.08 if is_on_floor() else 0.0
+	_visual.rotation.x = lerpf(_visual.rotation.x, -ground_speed * 0.012, minf(1.0, delta * 8.0))
+	for i in _feet.size():
+		var swing := sin(_walk_cycle + i * PI)
+		_feet[i].position.z = swing * 0.18
+		_feet[i].position.y = 0.09 + maxf(0.0, swing) * 0.1
+	# The stack of food on your head sways more the faster you go.
+	var sway := 0.01 + ground_speed * 0.004
+	for i in _stack.get_child_count():
+		var item: Node3D = _stack.get_child(i)
+		item.position.x = sin(_time * 3.0 + i * 0.45) * sway * i
+		item.position.z = cos(_time * 2.3 + i * 0.6) * sway * i
+
+
+# -------------------------------------------------------------------- camera --
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if event is InputEventMouseMotion:
+		_camera_yaw.rotation.y -= event.relative.x * MOUSE_SENSITIVITY
+		_spring.rotation.x = clampf(_spring.rotation.x - event.relative.y * MOUSE_SENSITIVITY,
+			deg_to_rad(-75.0), deg_to_rad(25.0))
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_spring.spring_length = maxf(3.0, _spring.spring_length - 1.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_spring.spring_length = minf(24.0, _spring.spring_length + 1.0)
+
+
+# --------------------------------------------------------------- the E key --
+
+func _process(delta: float) -> void:
+	_refresh_stack()
+	if frozen:
+		prompt_text = ""
+		return
+
+	for i in Balance.PLANT_ORDER.size():
+		var plant_id: String = Balance.PLANT_ORDER[i]
+		if Input.is_action_just_pressed("seed_%d" % (i + 1)):
+			if Game.is_seed_unlocked(plant_id):
+				selected_seed = plant_id
+				Sfx.play("click")
+			else:
+				Game.toast.emit("You don't have those seeds yet. Try the stall.")
+
+	_action = _find_action()
+	prompt_text = _action.get("text", "")
+	prompt_usable = _action.get("type", "none") != "none"
+
+	_repeat_timer -= delta
+	var kind: String = _action.get("type", "none")
+	if kind == "none":
+		# Pressed E with nothing in reach? Say why, so it never feels broken.
+		if Input.is_action_just_pressed("interact") and prompt_text == "" \
+				and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Game.toast.emit("Nothing to do here. Stand on a soil patch, at the mouth, or by the stall.")
+		return
+	# Tap E for anything. Holding E keeps planting, picking and watering as you walk.
+	var holdable := kind in ["plant", "harvest", "water"]
+	var pressed := Input.is_action_just_pressed("interact")
+	if holdable and Input.is_action_pressed("interact") and _repeat_timer <= 0.0:
+		pressed = true
+	if pressed:
+		_repeat_timer = 0.2
+		_do_action()
+
+
+## Works out what the E key should do, based on what is nearby.
+func _find_action() -> Dictionary:
+	var here := global_position
+
+	# 1. A soil patch?
+	var nearest := -1
+	var nearest_distance := REACH
+	for i in Game.unlocked_tile_count():
+		var spot: Vector3 = garden.tile_position(i)
+		var distance := Vector2(here.x - spot.x, here.z - spot.z).length()
+		if distance < nearest_distance and absf(here.y - spot.y) < 3.0:
+			nearest = i
+			nearest_distance = distance
+	if nearest >= 0:
+		var tile: Dictionary = Game.tiles[nearest]
+		if tile["plant"] == "":
+			return {"type": "plant", "tile": nearest,
+				"text": "Plant %s" % Balance.PLANTS[selected_seed]["name"]}
+		var plant_name: String = Balance.PLANTS[tile["plant"]]["name"]
+		if tile["progress"] >= 1.0:
+			if Game.is_full(actor_id):
+				return {"type": "none", "text": "Hands full! Feed the giant or sell at the stall."}
+			return {"type": "harvest", "tile": nearest, "text": "Pick %s" % plant_name}
+		if Game.has_upgrade("watering_can") and not Game.has_upgrade("sprinkler") and tile["water"] < 10.0:
+			return {"type": "water", "tile": nearest, "text": "Water the %s" % plant_name}
+		return {"type": "none", "text": "%s is growing... %d%%" % [plant_name, int(tile["progress"] * 100.0)]}
+
+	# 2. The mouth?
+	var carried := Game.inventory(actor_id).size()
+	if here.distance_to(giant.feed_spot()) < giant.feed_radius():
+		if carried > 0:
+			return {"type": "feed", "text": "Feed the giant (%d)" % carried}
+		return {"type": "none", "text": "The mouth. It wants food from the garden on its back."}
+
+	# 3. The tinyfolk stall?
+	if here.distance_to(main.stall_position()) < 5.0:
+		return {"type": "shop", "text": "Trade with the tinyfolk"}
+	return {}
+
+
+func _do_action() -> void:
+	match _action.get("type", "none"):
+		"plant":
+			Game.request_plant(actor_id, _action["tile"], selected_seed)
+		"harvest":
+			Game.request_harvest(actor_id, _action["tile"])
+		"water":
+			Game.request_water(actor_id, _action["tile"])
+		"feed":
+			Game.request_feed(actor_id)
+		"shop":
+			main.open_shop()
+
+
+# -------------------------------------------------------------------- looks --
+
+func _build_body() -> void:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.5
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collision.position.y = 0.75
+	add_child(collision)
+
+	_visual = Node3D.new()
+	add_child(_visual)
+	var overalls := Color(0.3, 0.45, 0.75)
+	var skin := Color(0.96, 0.8, 0.66)
+	var straw := Color(0.93, 0.8, 0.45)
+	var dark := Color(0.2, 0.17, 0.17)
+	# Body
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.3
+	body_mesh.height = 0.95
+	var body := MeshInstance3D.new()
+	body.mesh = body_mesh
+	body.material_override = Build.mat(overalls)
+	body.position.y = 0.65
+	_visual.add_child(body)
+	Build.box(_visual, Vector3(0.36, 0.4, 0.2), Color(0.6, 0.4, 0.25), Vector3(0.0, 0.75, 0.3))  # backpack
+	# Head, face and straw hat
+	Build.sphere(_visual, 0.27, skin, Vector3(0.0, 1.35, 0.0))
+	Build.sphere(_visual, 0.04, dark, Vector3(-0.1, 1.4, -0.24), Vector3.ONE, 0.0, 6)
+	Build.sphere(_visual, 0.04, dark, Vector3(0.1, 1.4, -0.24), Vector3.ONE, 0.0, 6)
+	Build.sphere(_visual, 0.05, skin.darkened(0.12), Vector3(0.0, 1.33, -0.27), Vector3.ONE, 0.0, 6)
+	Build.cylinder(_visual, 0.5, 0.52, 0.04, straw, Vector3(0.0, 1.56, 0.0))
+	Build.cylinder(_visual, 0.2, 0.25, 0.2, straw, Vector3(0.0, 1.67, 0.0))
+	Build.cylinder(_visual, 0.255, 0.255, 0.06, Color(0.8, 0.3, 0.3), Vector3(0.0, 1.61, 0.0))
+	# Feet
+	for side in [-1.0, 1.0]:
+		var foot := Build.sphere(_visual, 0.13, dark, Vector3(0.15 * side, 0.09, 0.0), Vector3(1.0, 0.7, 1.4), 0.0, 8)
+		_feet.append(foot)
+	# Whatever you carry is stacked on top of the hat.
+	_stack = Node3D.new()
+	_stack.position.y = 1.9
+	_visual.add_child(_stack)
+
+
+func _build_camera() -> void:
+	_camera_yaw = Node3D.new()
+	_camera_yaw.position.y = 1.5
+	add_child(_camera_yaw)
+	_spring = SpringArm3D.new()
+	_spring.spring_length = 9.0
+	_spring.margin = 0.4
+	_spring.rotation.x = deg_to_rad(-22.0)
+	_spring.add_excluded_object(get_rid())
+	_camera_yaw.add_child(_spring)
+	camera = Camera3D.new()
+	camera.fov = 65.0
+	camera.far = 1500.0
+	_spring.add_child(camera)
+	camera.make_current()
+
+
+## Points the camera the same way as the given direction (used at the start).
+func face_camera(direction: Vector3) -> void:
+	_camera_yaw.rotation.y = atan2(-direction.x, -direction.z)
+	_visual.rotation.y = _camera_yaw.rotation.y
+
+
+func _refresh_stack() -> void:
+	var carried := Game.inventory(actor_id)
+	if carried == _stack_shown:
+		return
+	_stack_shown = carried.duplicate()
+	for child in _stack.get_children():
+		child.free()
+	for i in carried.size():
+		var item := PlantVisuals.make_item(carried[i])
+		item.position.y = i * 0.3
+		item.rotation.y = i * 1.1
+		_stack.add_child(item)

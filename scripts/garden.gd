@@ -1,0 +1,99 @@
+extends Node3D
+## Shows the soil patches and the plants on them.
+## This script only DRAWS the garden. The real data is in Game.tiles, and this
+## just looks at it every frame and makes the picture match.
+
+const SOIL_DRY := Color(0.55, 0.4, 0.27)
+const SOIL_WET := Color(0.33, 0.24, 0.18)
+const SOIL_RICH := Color(0.3, 0.42, 0.2)
+const RUBBLE := Color(0.5, 0.5, 0.49)
+
+var giant: Node3D
+
+var _patches: Array = []   # One Dictionary of nodes per soil patch.
+var _time := 0.0
+
+
+func _ready() -> void:
+	rebuild()
+
+
+## Throws away all patch models and makes them again. Called when the giant grows.
+func rebuild() -> void:
+	for child in get_children():
+		child.queue_free()
+	_patches.clear()
+	var s: float = giant.size
+	for i in Game.TOTAL_TILES:
+		var root := Node3D.new()
+		root.position = GiantShape.tile_position(i, s)
+		add_child(root)
+		var patch := {"root": root, "plant_id": "", "plant": null, "soil": null, "pop": 0.0, "marker": null}
+		if i < Game.unlocked_tile_count():
+			var soil := Build.cylinder(root, 1.15, 1.25, 0.14, SOIL_DRY)
+			soil.material_override = soil.material_override.duplicate()
+			patch["soil"] = soil
+			# A floating marker over empty soil, shown until you have the hang of it.
+			var marker := Build.label(root, "E", Vector3(0.0, 1.6, 0.0), 96, Color(1.0, 0.9, 0.5))
+			marker.visible = false
+			patch["marker"] = marker
+			# A ring of pebbles so patches are easy to spot.
+			for k in 8:
+				var angle := TAU * k / 8.0 + i
+				Build.sphere(root, 0.14, RUBBLE.lightened(0.25),
+					Vector3(cos(angle) * 1.3, 0.05, sin(angle) * 1.3), Vector3(1.0, 0.7, 1.0), 0.0, 6)
+		elif i < Balance.HEART_PLAINS_START or Game.stage >= 2:
+			# Not open yet: a pile of rocks hints that something is under there.
+			for k in 4:
+				var angle := TAU * k / 4.0 + i * 1.3
+				Build.sphere(root, 0.45 + 0.12 * (k % 2), RUBBLE.darkened(0.08 * k),
+					Vector3(cos(angle) * 0.5, 0.15, sin(angle) * 0.5), Vector3(1.0, 0.7, 1.0), 0.0, 6)
+		_patches.append(patch)
+
+
+func tile_position(index: int) -> Vector3:
+	return _patches[index]["root"].position
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	for i in mini(Game.unlocked_tile_count(), _patches.size()):
+		var patch: Dictionary = _patches[i]
+		var tile: Dictionary = Game.tiles[i]
+
+		# Swap the plant model when the data says a different plant is here.
+		if patch["plant_id"] != tile["plant"]:
+			if patch["plant"]:
+				patch["plant"].queue_free()
+				patch["plant"] = null
+			patch["plant_id"] = tile["plant"]
+			if tile["plant"] != "":
+				var plant := PlantVisuals.make_plant(tile["plant"])
+				plant.position.y = 0.07
+				plant.rotation.y = i * 1.7
+				patch["root"].add_child(plant)
+				patch["plant"] = plant
+				patch["pop"] = 1.0   # a little "boing" so you can see it was planted
+
+		# Plants start tiny and swell as they grow. Ripe ones bounce to say "pick me".
+		if patch["plant"]:
+			var progress: float = tile["progress"]
+			var plant_scale := lerpf(0.35, 1.0, progress)
+			patch["pop"] = maxf(0.0, patch["pop"] - delta * 2.5)
+			plant_scale *= 1.0 + 0.8 * patch["pop"]
+			var squash := 1.0
+			if progress >= 1.0:
+				squash = 1.0 + 0.1 * sin(_time * 5.0 + i)
+				plant_scale = 1.1
+			patch["plant"].scale = Vector3(plant_scale / sqrt(squash), plant_scale * squash, plant_scale / sqrt(squash))
+
+		if patch["marker"]:
+			patch["marker"].visible = tile["plant"] == "" and Game.stats["planted"] < 6
+			patch["marker"].position.y = 1.6 + 0.15 * sin(_time * 3.0 + i)
+
+		# Soil gets darker when wet and greener as it gets richer.
+		if patch["soil"]:
+			var color := SOIL_DRY.lerp(SOIL_RICH, tile["fertility"] * 0.7)
+			if tile["water"] > 0.0:
+				color = color.lerp(SOIL_WET, 0.6)
+			patch["soil"].material_override.albedo_color = color

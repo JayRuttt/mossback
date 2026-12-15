@@ -1,0 +1,400 @@
+extends Node
+## The brain of the game. It is loaded automatically and is reachable from every
+## script as "Game".
+##
+## ALL the game's data lives here (coins, growth, soil patches, upgrades), kept
+## apart from the 3D things that show it. Nothing else changes this data directly.
+## Instead, a player or a beetle politely asks with a request_...() function and
+## says who they are (actor_id). That habit is what would make co-op possible later:
+## those requests could become network messages.
+
+signal changed                     ## Something changed, the screen should refresh.
+signal tile_changed(index: int)
+signal stage_changed(new_stage: int)
+signal fed(actor_id: int, items: Array, growth_gained: float)
+signal toast(text: String)         ## A short message for the player.
+signal craving_changed
+signal game_reset
+
+const SAVE_PATH := "user://mossback_save.json"
+const PLAYER_ID := 1
+const FIRST_BEETLE_ID := 100
+const TOTAL_TILES := 30
+
+var coins: int = 0
+var growth: float = 0.0            ## Growth inside the current stage.
+var stage: int = 0
+var tiles: Array = []              ## One Dictionary per soil patch.
+var upgrades: Dictionary = {}      ## upgrade id -> how many are owned
+var inventories: Dictionary = {}   ## actor id -> Array of plant ids being carried
+var stats: Dictionary = {}
+var craving: String = ""           ## Plant id the giant is dreaming about, or "".
+var craving_time_left: float = 0.0
+
+var _next_craving_in: float = 90.0
+var _tick_timer: float = 0.0
+var _save_timer: float = 0.0
+
+
+func _ready() -> void:
+	_setup_controls()
+	_new_game_data()
+	load_game()
+
+
+func _process(delta: float) -> void:
+	# The garden only needs to update a few times per second.
+	_tick_timer += delta
+	if _tick_timer >= 0.2:
+		_tick_garden(_tick_timer)
+		_tick_timer = 0.0
+	_tick_craving(delta)
+	_save_timer += delta
+	if _save_timer >= 20.0:
+		_save_timer = 0.0
+		save_game()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()
+
+
+# ---------------------------------------------------------------- questions --
+
+func unlocked_tile_count() -> int:
+	return Balance.TILES_PER_STAGE[mini(stage, Balance.TILES_PER_STAGE.size() - 1)]
+
+func is_final_stage() -> bool:
+	return stage >= Balance.STAGE_GOALS.size()
+
+func stage_goal() -> float:
+	if is_final_stage():
+		return 0.0
+	return Balance.STAGE_GOALS[stage]
+
+func giant_scale() -> float:
+	return Balance.STAGE_SCALE[mini(stage, Balance.STAGE_SCALE.size() - 1)]
+
+func upgrade_count(id: String) -> int:
+	return int(upgrades.get(id, 0))
+
+func has_upgrade(id: String) -> bool:
+	return upgrade_count(id) > 0
+
+func upgrade_cost(id: String) -> int:
+	var info: Dictionary = Balance.UPGRADES[id]
+	var cost := float(info["cost"])
+	if info.get("repeat", false):
+		cost *= pow(float(info.get("cost_growth", 1.0)), upgrade_count(id))
+	return int(round(cost))
+
+func can_buy_more(id: String) -> bool:
+	var info: Dictionary = Balance.UPGRADES[id]
+	if info.get("repeat", false):
+		return upgrade_count(id) < int(info.get("max", 99))
+	return not has_upgrade(id)
+
+func is_seed_unlocked(plant_id: String) -> bool:
+	var needed: String = Balance.PLANTS[plant_id]["unlock"]
+	return needed == "" or has_upgrade(needed)
+
+func inventory(actor_id: int) -> Array:
+	if not inventories.has(actor_id):
+		inventories[actor_id] = []
+	return inventories[actor_id]
+
+func capacity(actor_id: int) -> int:
+	if actor_id >= FIRST_BEETLE_ID:
+		return Balance.CARRY_BEETLE
+	if has_upgrade("tower_pack"):
+		return Balance.CARRY_TOWER
+	if has_upgrade("basket"):
+		return Balance.CARRY_BASKET
+	return Balance.CARRY_HANDS
+
+func is_full(actor_id: int) -> bool:
+	return inventory(actor_id).size() >= capacity(actor_id)
+
+## How much growth a pile of food is worth right now (cravings pay double).
+func growth_value(items: Array) -> float:
+	var total := 0.0
+	for plant_id in items:
+		var value: float = Balance.PLANTS[plant_id]["growth"]
+		if plant_id == craving:
+			value *= Balance.CRAVING_BONUS
+		total += value
+	return total
+
+func sell_value(items: Array) -> int:
+	var total := 0
+	for plant_id in items:
+		total += int(Balance.PLANTS[plant_id]["sell"])
+	return total
+
+
+# ----------------------------------------------------------------- requests --
+# Every action in the game goes through one of these.
+
+func request_plant(actor_id: int, tile_index: int, plant_id: String) -> bool:
+	if not _tile_ok(tile_index) or not is_seed_unlocked(plant_id):
+		return false
+	var tile: Dictionary = tiles[tile_index]
+	if tile["plant"] != "":
+		return false
+	tile["plant"] = plant_id
+	tile["progress"] = 0.0
+	stats["planted"] += 1
+	if actor_id == PLAYER_ID:
+		Sfx.play("plant")
+	tile_changed.emit(tile_index)
+	changed.emit()
+	return true
+
+
+func request_water(actor_id: int, tile_index: int) -> bool:
+	if not _tile_ok(tile_index) or not has_upgrade("watering_can"):
+		return false
+	tiles[tile_index]["water"] = Balance.WATER_TIME
+	if actor_id == PLAYER_ID:
+		Sfx.play("water")
+	tile_changed.emit(tile_index)
+	return true
+
+
+func request_harvest(actor_id: int, tile_index: int) -> bool:
+	if not _tile_ok(tile_index):
+		return false
+	var tile: Dictionary = tiles[tile_index]
+	if tile["plant"] == "" or tile["progress"] < 1.0:
+		return false
+	var bag := inventory(actor_id)
+	var room := capacity(actor_id) - bag.size()
+	if room <= 0:
+		if actor_id == PLAYER_ID:
+			toast.emit("Your hands are full. Feed the giant or sell at the stall.")
+			Sfx.play("error")
+		return false
+	var amount := 2 if has_upgrade("trowel") else 1
+	for i in mini(amount, room):
+		bag.append(tile["plant"])
+	tile["plant"] = ""
+	tile["progress"] = 0.0
+	tile["fertility"] = minf(1.0, tile["fertility"] + Balance.FERTILITY_PER_HARVEST)
+	stats["harvested"] += 1
+	if actor_id == PLAYER_ID:
+		Sfx.play("harvest")
+	tile_changed.emit(tile_index)
+	changed.emit()
+	return true
+
+
+## Feeds everything the actor carries to the giant. Returns the growth gained.
+func request_feed(actor_id: int) -> float:
+	var bag := inventory(actor_id)
+	if bag.is_empty():
+		return 0.0
+	var items := bag.duplicate()
+	var gained := growth_value(items)
+	bag.clear()
+	growth += gained
+	stats["fed"] += items.size()
+	fed.emit(actor_id, items, gained)
+	if craving != "" and items.has(craving):
+		toast.emit("Just what it was dreaming of! Double growth.")
+	# Did that fill the stage? (A really big meal can fill more than one.)
+	var stage_before := stage
+	while not is_final_stage() and growth >= stage_goal():
+		growth -= stage_goal()
+		stage += 1
+	if stage != stage_before:
+		stage_changed.emit(stage)
+		save_game()
+	changed.emit()
+	return gained
+
+
+## Sells everything the actor carries at the tinyfolk stall. Returns coins earned.
+func request_sell(actor_id: int) -> int:
+	var bag := inventory(actor_id)
+	if bag.is_empty():
+		return 0
+	var earned := sell_value(bag)
+	stats["sold"] += bag.size()
+	bag.clear()
+	coins += earned
+	Sfx.play("coin")
+	changed.emit()
+	return earned
+
+
+func request_buy(_actor_id: int, upgrade_id: String) -> bool:
+	if not Balance.UPGRADES.has(upgrade_id) or not can_buy_more(upgrade_id):
+		return false
+	if stage < int(Balance.UPGRADES[upgrade_id]["min_stage"]):
+		return false
+	var cost := upgrade_cost(upgrade_id)
+	if coins < cost:
+		Sfx.play("error")
+		return false
+	coins -= cost
+	upgrades[upgrade_id] = upgrade_count(upgrade_id) + 1
+	Sfx.play("buy")
+	toast.emit("Bought: %s" % Balance.UPGRADES[upgrade_id]["name"])
+	changed.emit()
+	save_game()
+	return true
+
+
+# ------------------------------------------------------------------- ticking --
+
+func _tick_garden(delta: float) -> void:
+	var sprinklers := has_upgrade("sprinkler")
+	for i in unlocked_tile_count():
+		var tile: Dictionary = tiles[i]
+		if sprinklers:
+			tile["water"] = Balance.WATER_TIME
+		elif tile["water"] > 0.0:
+			tile["water"] = maxf(0.0, tile["water"] - delta)
+		if tile["plant"] == "" or tile["progress"] >= 1.0:
+			continue
+		var speed: float = 1.0 / float(Balance.PLANTS[tile["plant"]]["grow_time"])
+		if tile["water"] > 0.0:
+			speed *= Balance.WATER_SPEED
+		speed *= 1.0 + Balance.FERTILITY_SPEED_BONUS * tile["fertility"]
+		if i >= Balance.HEART_PLAINS_START:
+			speed *= Balance.HEART_PLAINS_SPEED
+		tile["progress"] = minf(1.0, tile["progress"] + speed * delta)
+		if tile["progress"] >= 1.0:
+			tile_changed.emit(i)
+
+
+func _tick_craving(delta: float) -> void:
+	if craving != "":
+		craving_time_left -= delta
+		if craving_time_left <= 0.0:
+			craving = ""
+			craving_changed.emit()
+		return
+	if stats["fed"] < 4:
+		return  # Let a new player settle in first.
+	_next_craving_in -= delta
+	if _next_craving_in <= 0.0:
+		var options: Array = []
+		for plant_id in Balance.PLANT_ORDER:
+			if is_seed_unlocked(plant_id):
+				options.append(plant_id)
+		craving = options.pick_random()
+		craving_time_left = Balance.CRAVING_LENGTH
+		_next_craving_in = randf_range(Balance.CRAVING_GAP_MIN, Balance.CRAVING_GAP_MAX)
+		craving_changed.emit()
+
+
+func _tile_ok(index: int) -> bool:
+	return index >= 0 and index < unlocked_tile_count()
+
+
+# -------------------------------------------------------------- save and load --
+
+func _new_game_data() -> void:
+	coins = 0
+	growth = 0.0
+	stage = 0
+	upgrades = {}
+	inventories = {}
+	craving = ""
+	craving_time_left = 0.0
+	_next_craving_in = 90.0
+	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
+	tiles = []
+	for i in TOTAL_TILES:
+		tiles.append({"plant": "", "progress": 0.0, "water": 0.0, "fertility": 0.0})
+
+
+func save_game() -> void:
+	var data := {
+		"version": 1,
+		"coins": coins,
+		"growth": growth,
+		"stage": stage,
+		"upgrades": upgrades,
+		"tiles": tiles,
+		"stats": stats,
+		"carried": inventory(PLAYER_ID),
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(data))
+
+
+func load_game() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if not file:
+		return
+	var data = JSON.parse_string(file.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	coins = int(data.get("coins", 0))
+	growth = float(data.get("growth", 0.0))
+	stage = clampi(int(data.get("stage", 0)), 0, Balance.STAGE_GOALS.size())
+	for id in data.get("upgrades", {}):
+		if Balance.UPGRADES.has(id):
+			upgrades[id] = int(data["upgrades"][id])
+	for key in data.get("stats", {}):
+		stats[key] = int(data["stats"][key])
+	var saved_tiles: Array = data.get("tiles", [])
+	for i in mini(saved_tiles.size(), TOTAL_TILES):
+		var saved: Dictionary = saved_tiles[i]
+		var plant := str(saved.get("plant", ""))
+		if plant != "" and not Balance.PLANTS.has(plant):
+			plant = ""
+		tiles[i] = {
+			"plant": plant,
+			"progress": float(saved.get("progress", 0.0)),
+			"water": float(saved.get("water", 0.0)),
+			"fertility": float(saved.get("fertility", 0.0)),
+		}
+	var bag := inventory(PLAYER_ID)
+	for plant_id in data.get("carried", []):
+		if Balance.PLANTS.has(plant_id):
+			bag.append(str(plant_id))
+
+
+## Wipes the save and starts again from bare rock.
+func reset_game() -> void:
+	_new_game_data()
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	game_reset.emit()
+	changed.emit()
+
+
+# ------------------------------------------------------------------ controls --
+
+func _setup_controls() -> void:
+	_add_keys("move_forward", [KEY_W, KEY_UP])
+	_add_keys("move_back", [KEY_S, KEY_DOWN])
+	_add_keys("move_left", [KEY_A, KEY_LEFT])
+	_add_keys("move_right", [KEY_D, KEY_RIGHT])
+	_add_keys("jump", [KEY_SPACE])
+	_add_keys("sprint", [KEY_SHIFT])
+	_add_keys("interact", [KEY_E, KEY_F, KEY_ENTER])
+	# Left mouse button also works for "do the thing".
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	InputMap.action_add_event("interact", click)
+	_add_keys("seed_1", [KEY_1])
+	_add_keys("seed_2", [KEY_2])
+	_add_keys("seed_3", [KEY_3])
+	_add_keys("menu", [KEY_ESCAPE])
+
+
+func _add_keys(action: String, keys: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for key in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		InputMap.action_add_event(action, event)

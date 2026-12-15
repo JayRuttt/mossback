@@ -1,0 +1,490 @@
+extends CanvasLayer
+## Everything drawn flat on the screen: the growth bar, coins, hints, the E prompt,
+## the shop window, the pause menu and the start screen.
+
+const CREAM := Color(0.98, 0.95, 0.86)
+const BROWN := Color(0.3, 0.22, 0.16)
+const GREEN := Color(0.42, 0.65, 0.3)
+const GOLD := Color(0.96, 0.75, 0.25)
+
+var player: CharacterBody3D
+
+var _root: Control
+var _stage_label: Label
+var _growth_bar: ProgressBar
+var _growth_label: Label
+var _coins_label: Label
+var _carry_label: Label
+var _craving_label: Label
+var _hint_label: Label
+var _prompt_panel: PanelContainer
+var _prompt_label: Label
+var _seed_labels: Array = []
+var _toast_box: VBoxContainer
+var _shop: PanelContainer
+var _shop_sell_button: Button
+var _shop_coins: Label
+var _shop_list: VBoxContainer
+var _menu: PanelContainer
+var _start: PanelContainer
+var _banner: Label
+var _status_box: Control
+var _shown_growth := 0.0
+var _in_cutscene := false
+
+
+func _ready() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_build_status()
+	_build_hint_and_prompt()
+	_build_seed_bar()
+	_build_toasts()
+	_build_banner()
+	_build_shop()
+	_build_menu()
+	_build_start_screen()
+	Game.toast.connect(show_toast)
+	Game.changed.connect(_refresh_shop)
+	_shown_growth = Game.growth
+	_refresh_shop()
+
+
+func _process(delta: float) -> void:
+	# Status panel
+	_stage_label.text = "The giant: %s" % Balance.STAGE_NAMES[Game.stage]
+	if Game.is_final_stage():
+		_growth_bar.max_value = 1.0
+		_growth_bar.value = 1.0
+		_growth_label.text = "End of the prototype! Extra growth so far: %d" % int(Game.growth)
+	else:
+		_shown_growth = lerpf(_shown_growth, Game.growth, minf(1.0, delta * 4.0))
+		_growth_bar.max_value = Game.stage_goal()
+		_growth_bar.value = _shown_growth
+		_growth_label.text = "Growth %d / %d" % [int(Game.growth), int(Game.stage_goal())]
+	_coins_label.text = "Coins: %d" % Game.coins
+	var carried := Game.inventory(Game.PLAYER_ID).size()
+	_carry_label.text = "Carrying: %d / %d" % [carried, Game.capacity(Game.PLAYER_ID)]
+	_carry_label.modulate = GOLD if Game.is_full(Game.PLAYER_ID) else Color.WHITE
+	if Game.craving != "":
+		_craving_label.visible = true
+		_craving_label.text = "Dreaming of %s: double growth! (%ds)" % [
+			Balance.PLANTS[Game.craving]["name"], int(Game.craving_time_left)]
+	else:
+		_craving_label.visible = false
+
+	_hint_label.text = _current_hint()
+
+	# The E prompt
+	var text: String = player.prompt_text
+	_prompt_panel.visible = text != "" and not _shop.visible and not _menu.visible and not _start.visible
+	if player.prompt_usable:
+		_prompt_label.text = "[E]  %s" % text
+	else:
+		_prompt_label.text = text
+
+	# Seed bar
+	for i in _seed_labels.size():
+		var plant_id: String = Balance.PLANT_ORDER[i]
+		var label: Label = _seed_labels[i]
+		if not Game.is_seed_unlocked(plant_id):
+			label.text = "%d  ???" % (i + 1)
+			label.modulate = Color(1.0, 1.0, 1.0, 0.4)
+		else:
+			label.text = "%d  %s" % [i + 1, Balance.PLANTS[plant_id]["name"]]
+			label.modulate = GOLD if player.selected_seed == plant_id else Color.WHITE
+
+	# Walk away from the stall and the shop closes itself.
+	if _shop.visible and player.global_position.distance_to(player.main.stall_position()) > 8.0:
+		close_shop()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("menu"):
+		if _start.visible or _in_cutscene:
+			return
+		if _shop.visible:
+			close_shop()
+		elif _menu.visible:
+			_close_menu()
+		else:
+			_menu.visible = true
+			player.frozen = true
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		# Clicked back on the game: grab the mouse again for camera control.
+		if not _shop.visible and not _menu.visible and not _start.visible:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## A little guide that always tells a new player what to try next.
+func _current_hint() -> String:
+	var stats: Dictionary = Game.stats
+	var carried := Game.inventory(Game.PLAYER_ID).size()
+	if stats["planted"] == 0:
+		return "Walk forward onto a brown soil patch (marked E) and press E, or click, to plant moss."
+	if stats["harvested"] == 0:
+		return "When the moss puffs up and wobbles, press E to pick it."
+	if stats["fed"] == 0:
+		if carried > 0:
+			return "Carry it to the giant's mouth: walk past the sign and down an arm. Shift to run."
+		return "Pick some ripe moss with E."
+	if stats["sold"] == 0 and not Game.has_upgrade("watering_can"):
+		return "It ate it! The stall in front of the mouth buys food. Sell some moss to buy a watering can."
+	if Game.is_final_stage():
+		return "The Heart Plains are open, between the sign and the shoulders. Plants grow faster there."
+	if Game.stage == 0:
+		return "Feed the giant to fill the growth bar. Food is growth OR coins, your choice."
+	if Game.stage == 1 and not Game.has_upgrade("glowcap_spores"):
+		return "It grew! New soil opened up, and the stall has new things to sell."
+	return "Keep feeding. Every stage makes the giant bigger and opens more of its back."
+
+
+# ------------------------------------------------------------------- toasts --
+
+func show_toast(text: String) -> void:
+	var label := _make_label(text, 20, CREAM)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_box.add_child(label)
+	var tween := label.create_tween()
+	tween.tween_interval(2.6)
+	tween.tween_property(label, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(label.queue_free)
+
+
+func set_cutscene(active: bool) -> void:
+	_in_cutscene = active
+	_status_box.visible = not active
+	_hint_label.visible = not active
+	if active:
+		close_shop()
+
+
+## The big words on screen when the giant grows.
+func show_stage_banner() -> void:
+	var extra := "More of its back is open for planting. The stall has new stock."
+	if Game.is_final_stage():
+		extra = "The first stir! The Heart Plains are open.\nThat is the end of this prototype. Thank you for playing!"
+	_banner.text = "The giant grew!  It is now: %s\n%s" % [Balance.STAGE_NAMES[Game.stage], extra]
+	_banner.modulate.a = 0.0
+	_banner.visible = true
+	var tween := _banner.create_tween()
+	tween.tween_property(_banner, "modulate:a", 1.0, 0.5)
+	tween.tween_interval(4.2)
+	tween.tween_property(_banner, "modulate:a", 0.0, 0.8)
+	tween.tween_callback(func(): _banner.visible = false)
+
+
+# --------------------------------------------------------------------- shop --
+
+func open_shop() -> void:
+	_shop.visible = true
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh_shop()
+
+
+func close_shop() -> void:
+	if not _shop.visible:
+		return
+	_shop.visible = false
+	player.frozen = _in_cutscene
+	if not _menu.visible and not _start.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _refresh_shop() -> void:
+	if _shop == null or not _shop.visible:
+		return
+	var carried := Game.inventory(Game.PLAYER_ID)
+	_shop_coins.text = "You have %d coins" % Game.coins
+	_shop_sell_button.disabled = carried.is_empty()
+	if carried.is_empty():
+		_shop_sell_button.text = "Nothing to sell (bring food from the garden)"
+	else:
+		_shop_sell_button.text = "Sell the %d things you are carrying for %d coins" % [
+			carried.size(), Game.sell_value(carried)]
+	for child in _shop_list.get_children():
+		child.queue_free()
+	var teased := false
+	for id in Balance.UPGRADE_ORDER:
+		var info: Dictionary = Balance.UPGRADES[id]
+		if Game.stage < int(info["min_stage"]):
+			if not teased:
+				teased = true
+				var teaser := _make_label("More stock arrives when the giant grows...", 16, BROWN.lightened(0.3))
+				_shop_list.add_child(teaser)
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var text_box := VBoxContainer.new()
+		text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var title: String = info["name"]
+		if info.get("repeat", false) and Game.upgrade_count(id) > 0:
+			title += "  (you have %d)" % Game.upgrade_count(id)
+		text_box.add_child(_make_label(title, 19, BROWN))
+		var desc := _make_label(info["desc"], 14, BROWN.lightened(0.25))
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size.x = 380.0
+		text_box.add_child(desc)
+		row.add_child(text_box)
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(130.0, 44.0)
+		button.add_theme_font_size_override("font_size", 17)
+		if not Game.can_buy_more(id):
+			button.text = "Owned"
+			button.disabled = true
+		else:
+			var cost := Game.upgrade_cost(id)
+			button.text = "%d coins" % cost
+			button.disabled = Game.coins < cost
+			button.pressed.connect(func(): Game.request_buy(Game.PLAYER_ID, id))
+		row.add_child(button)
+		_shop_list.add_child(row)
+
+
+# -------------------------------------------------------------------- menus --
+
+func _close_menu() -> void:
+	_menu.visible = false
+	player.frozen = _in_cutscene
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _start_game() -> void:
+	_start.visible = false
+	player.frozen = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Sfx.play("click")
+
+
+# ----------------------------------------------------------- building the UI --
+
+func _make_label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	return label
+
+
+func _make_panel(color: Color, padding: int = 16) -> PanelContainer:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(14)
+	style.set_content_margin_all(padding)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", style)
+	return panel
+
+
+func _centered(panel: Control) -> void:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(center)
+	center.add_child(panel)
+
+
+func _build_status() -> void:
+	var panel := _make_panel(Color(0.2, 0.15, 0.12, 0.72))
+	panel.position = Vector2(18.0, 18.0)
+	panel.custom_minimum_size = Vector2(330.0, 0.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(panel)
+	_status_box = panel
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	panel.add_child(box)
+	_stage_label = _make_label("", 20, CREAM)
+	box.add_child(_stage_label)
+	_growth_bar = ProgressBar.new()
+	_growth_bar.show_percentage = false
+	_growth_bar.custom_minimum_size = Vector2(0.0, 20.0)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = GREEN
+	fill.set_corner_radius_all(8)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.0, 0.0, 0.0, 0.4)
+	back.set_corner_radius_all(8)
+	_growth_bar.add_theme_stylebox_override("fill", fill)
+	_growth_bar.add_theme_stylebox_override("background", back)
+	box.add_child(_growth_bar)
+	_growth_label = _make_label("", 15, CREAM)
+	box.add_child(_growth_label)
+	_craving_label = _make_label("", 15, GOLD)
+	box.add_child(_craving_label)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	box.add_child(row)
+	_coins_label = _make_label("", 19, GOLD)
+	row.add_child(_coins_label)
+	_carry_label = _make_label("", 19, CREAM)
+	row.add_child(_carry_label)
+
+
+func _build_hint_and_prompt() -> void:
+	_hint_label = _make_label("", 19, CREAM)
+	_hint_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_hint_label.offset_left = 380.0
+	_hint_label.offset_right = -30.0
+	_hint_label.offset_top = 22.0
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_label.add_theme_color_override("font_outline_color", BROWN)
+	_hint_label.add_theme_constant_override("outline_size", 6)
+	_root.add_child(_hint_label)
+
+	var holder := CenterContainer.new()
+	holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	holder.offset_top = -150.0
+	holder.offset_bottom = -90.0
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(holder)
+	_prompt_panel = _make_panel(Color(0.2, 0.15, 0.12, 0.8), 12)
+	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(_prompt_panel)
+	_prompt_label = _make_label("", 24, CREAM)
+	_prompt_panel.add_child(_prompt_label)
+
+
+func _build_seed_bar() -> void:
+	var holder := CenterContainer.new()
+	holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	holder.offset_top = -70.0
+	holder.offset_bottom = -16.0
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(holder)
+	var panel := _make_panel(Color(0.2, 0.15, 0.12, 0.6), 10)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	panel.add_child(row)
+	row.add_child(_make_label("Seeds:", 17, CREAM.darkened(0.2)))
+	for i in Balance.PLANT_ORDER.size():
+		var label := _make_label("", 18, CREAM)
+		row.add_child(label)
+		_seed_labels.append(label)
+
+
+func _build_toasts() -> void:
+	_toast_box = VBoxContainer.new()
+	_toast_box.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_toast_box.offset_top = 110.0
+	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_root.add_child(_toast_box)
+
+
+func _build_banner() -> void:
+	_banner = _make_label("", 34, CREAM)
+	_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_banner.offset_top = 30.0
+	_banner.add_theme_color_override("font_outline_color", BROWN)
+	_banner.add_theme_constant_override("outline_size", 12)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.visible = false
+	_root.add_child(_banner)
+
+
+func _build_shop() -> void:
+	_shop = _make_panel(CREAM, 22)
+	_shop.custom_minimum_size = Vector2(620.0, 0.0)
+	_shop.visible = false
+	_centered(_shop)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_shop.add_child(box)
+	var top := HBoxContainer.new()
+	box.add_child(top)
+	var title := _make_label("Tinyfolk Trading", 28, BROWN)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	_shop_coins = _make_label("", 20, Color(0.7, 0.5, 0.1))
+	top.add_child(_shop_coins)
+	_shop_sell_button = Button.new()
+	_shop_sell_button.custom_minimum_size = Vector2(0.0, 48.0)
+	_shop_sell_button.add_theme_font_size_override("font_size", 18)
+	_shop_sell_button.pressed.connect(func():
+		var earned := Game.request_sell(Game.PLAYER_ID)
+		if earned > 0:
+			show_toast("Sold for %d coins." % earned))
+	box.add_child(_shop_sell_button)
+	box.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, 360.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	_shop_list = VBoxContainer.new()
+	_shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shop_list.add_theme_constant_override("separation", 12)
+	scroll.add_child(_shop_list)
+	var close := Button.new()
+	close.text = "Back to the garden  (Esc)"
+	close.custom_minimum_size = Vector2(0.0, 40.0)
+	close.pressed.connect(close_shop)
+	box.add_child(close)
+
+
+func _build_menu() -> void:
+	_menu = _make_panel(CREAM, 26)
+	_menu.visible = false
+	_centered(_menu)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_menu.add_child(box)
+	box.add_child(_make_label("Paused", 30, BROWN))
+	box.add_child(_make_label(_controls_text(), 16, BROWN.lightened(0.2)))
+	var resume := Button.new()
+	resume.text = "Keep gardening"
+	resume.custom_minimum_size = Vector2(280.0, 44.0)
+	resume.pressed.connect(_close_menu)
+	box.add_child(resume)
+	var restart := Button.new()
+	restart.text = "Start over (erases your save)"
+	restart.custom_minimum_size = Vector2(280.0, 44.0)
+	restart.pressed.connect(func(): Game.reset_game())
+	box.add_child(restart)
+	var quit := Button.new()
+	quit.text = "Save and quit"
+	quit.custom_minimum_size = Vector2(280.0, 44.0)
+	quit.pressed.connect(func():
+		Game.save_game()
+		get_tree().quit())
+	box.add_child(quit)
+
+
+func _build_start_screen() -> void:
+	_start = _make_panel(Color(0.98, 0.95, 0.86, 0.94), 30)
+	_centered(_start)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_start.add_child(box)
+	var title := _make_label("MOSSBACK", 54, GREEN.darkened(0.25))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var pitch := _make_label("A stone giant is asleep in the valley.\nGrow a garden on its back. Feed it. See what happens.", 19, BROWN)
+	pitch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(pitch)
+	box.add_child(HSeparator.new())
+	box.add_child(_make_label(_controls_text(), 16, BROWN.lightened(0.2)))
+	var button := Button.new()
+	button.text = "Start gardening" if Game.stats["planted"] == 0 else "Continue gardening"
+	button.custom_minimum_size = Vector2(0.0, 52.0)
+	button.add_theme_font_size_override("font_size", 22)
+	button.pressed.connect(_start_game)
+	box.add_child(button)
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _controls_text() -> String:
+	return ("Move: W A S D          Look: mouse          Zoom: mouse wheel\n"
+		+ "Run: hold Shift        Jump: Space\n"
+		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
+		+ "Choose seed: 1 2 3     Pause / free the mouse: Esc")

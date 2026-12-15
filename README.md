@@ -1,0 +1,66 @@
+# Mossback (first playable prototype)
+
+A cozy, slightly absurd incremental game. A stone giant is asleep in a valley.
+You grow a garden on its back, carry the harvest to its mouth, and feed it until it stirs.
+
+## How to play it (no experience needed)
+
+1. **Install Godot.** Go to https://godotengine.org/download and download **Godot 4.8**
+   (the normal version, not the ".NET" one). It is a single program in a zip:
+   unzip it and double-click it. There is no installer.
+2. **Unzip this project** somewhere easy to find, such as your Documents folder.
+3. **Open the project.** In the Godot window that appears, click **Import**, browse to
+   the unzipped `mossback` folder, pick the file called `project.godot`, and click
+   **Import & Edit**. The first time, wait a few seconds while Godot loads the sounds.
+4. **Press Play.** Click the play triangle in the top right corner, or press **F5**
+   (on a Mac: **Cmd + B**).
+
+To stop the game, press **Esc** and choose "Save and quit", or just close its window.
+
+## Controls
+
+| Key | What it does |
+| --- | --- |
+| W A S D | Walk |
+| Mouse | Look around |
+| Mouse wheel | Zoom the camera in and out |
+| Shift (hold) | Run |
+| Space | Jump |
+| E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
+| 1 2 3 | Choose which seed to plant |
+| Esc | Pause and free the mouse |
+
+## What there is to do
+
+- Plant moss on the brown soil patches on the giant's back. Pick it when it wobbles.
+- Carry it to the mouth: past the signpost, then down either arm. Or walk right over
+  the top of its head and jump off its nose.
+- Feed the giant to fill the growth bar, or sell food at the tinyfolk stall for coins.
+- Coins buy a watering can, new crops, bigger baskets and beetle helpers in tiny hats.
+- Each time the growth bar fills, the giant stirs, gets bigger, and opens more soil.
+- Sometimes it mumbles about a food in its sleep. Feeding it that food pays double.
+- The prototype ends at the third growth ("the first stir"), about 30 to 45 minutes in.
+  You can keep gardening after that.
+
+The game saves by itself. "Start over" in the pause menu wipes the save.
+
+## Changing things
+
+Everything is made in code from simple shapes, so there are no art files to manage.
+All the files are in the `scripts` folder, and each one starts with a plain-English note.
+
+- **`balance.gd`** is the one to play with first. The snore volume is in there too.
+   Every number in the game is there:
+  how fast plants grow, what things cost, how much growth each stage needs.
+  Change a number, press Play, and see how it feels.
+- `game_state.gd` holds the game's data and rules (coins, growth, soil, saving).
+- `giant_shape.gd` is the shape of the giant's body. `giant.gd` builds it and makes it
+  breathe, chew and snore.
+- `player.gd` is the gardener and the camera. `beetles.gd` is the helpers.
+- `garden.gd` and `plant_visuals.gd` draw the soil and plants. `hud.gd` is the screen text
+  and the shop. `main.gd` builds the world and runs the growth cutscene.
+
+## Credits
+
+All code, shapes and sound effects were made for this project. No outside assets are used,
+so there is nothing to credit or license.

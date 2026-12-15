@@ -1,0 +1,102 @@
+class_name Balance
+## All the tuning numbers for the game live here.
+## Change a number, press Play, and see how it feels. Nothing else needs editing.
+
+## The three plants. grow_time is in seconds, growth is how much the giant grows
+## per item eaten, sell is how many coins the tinyfolk pay per item.
+const PLANTS := {
+	"moss": {
+		"name": "Moss Puff", "grow_time": 8.0, "growth": 1.0, "sell": 2,
+		"unlock": "", "word": "moss",
+	},
+	"glowcap": {
+		"name": "Glowcap", "grow_time": 20.0, "growth": 5.0, "sell": 6,
+		"unlock": "glowcap_spores", "word": "mushrooms",
+	},
+	"honeybell": {
+		"name": "Honeybell", "grow_time": 40.0, "growth": 20.0, "sell": 20,
+		"unlock": "honeybell_seeds", "word": "something sweet",
+	},
+}
+const PLANT_ORDER := ["moss", "glowcap", "honeybell"]
+
+## Growth needed to finish each stage. When a stage fills, the giant stirs and grows.
+const STAGE_GOALS := [24.0, 400.0, 5000.0]
+## How big the giant is at each stage (1.0 = starting size).
+const STAGE_SCALE := [1.0, 1.08, 1.17, 1.3]
+const STAGE_NAMES := ["Fast asleep", "Twitchy", "Yawning", "Stirring"]
+## How many soil patches are open at each stage.
+const TILES_PER_STAGE := [6, 12, 18, 30]
+## Patches from this number on are the warm Heart Plains, where plants grow faster.
+const HEART_PLAINS_START := 18
+const HEART_PLAINS_SPEED := 1.5
+
+## Watering
+const WATER_TIME := 45.0   # seconds a patch stays wet
+const WATER_SPEED := 2.0   # growth speed multiplier while wet
+## Each harvest makes the soil a bit richer, up to +50% growth speed.
+const FERTILITY_PER_HARVEST := 0.1
+const FERTILITY_SPEED_BONUS := 0.5
+
+## Carrying
+const CARRY_HANDS := 4
+const CARRY_BASKET := 8
+const CARRY_TOWER := 20
+const CARRY_BEETLE := 4
+
+## Snoring. Volume is in decibels: lower is quieter (-80 is silent).
+const SNORE_VOLUME_DB := -16.0
+const SNORE_GAP_MIN := 9.0    # seconds between snores
+const SNORE_GAP_MAX := 15.0
+
+## Cravings: now and then the giant mumbles about a food. Feeding it pays double.
+const CRAVING_BONUS := 2.0
+const CRAVING_LENGTH := 60.0
+const CRAVING_GAP_MIN := 70.0
+const CRAVING_GAP_MAX := 130.0
+
+## The shop. min_stage is the giant stage that makes the item appear.
+## "repeat" items can be bought many times; each one costs cost_growth times more.
+const UPGRADES := {
+	"watering_can": {
+		"name": "Watering Can", "cost": 10, "min_stage": 0,
+		"desc": "Press E on a growing plant to water it. Wet plants grow twice as fast.",
+	},
+	"glowcap_spores": {
+		"name": "Glowcap Spores", "cost": 20, "min_stage": 1,
+		"desc": "A new crop (press 2). Slower than moss, but five times as filling.",
+	},
+	"basket": {
+		"name": "Wicker Basket", "cost": 40, "min_stage": 1,
+		"desc": "Carry 8 things at once instead of 4.",
+	},
+	"boots": {
+		"name": "Comfy Boots", "cost": 50, "min_stage": 1,
+		"desc": "Walk 30% faster. It is a long way to the mouth.",
+	},
+	"beetle": {
+		"name": "Beetle Helper", "cost": 60, "min_stage": 2, "repeat": true,
+		"cost_growth": 2.0, "max": 6,
+		"desc": "A beetle in a tiny hat. Picks ripe plants, replants them and feeds the giant.",
+	},
+	"trowel": {
+		"name": "Shiny Trowel", "cost": 120, "min_stage": 2,
+		"desc": "Every harvest gives 2 items instead of 1.",
+	},
+	"honeybell_seeds": {
+		"name": "Honeybell Seeds", "cost": 150, "min_stage": 2,
+		"desc": "A sweet new crop (press 3). Slow to grow, very filling.",
+	},
+	"tower_pack": {
+		"name": "Tower Pack", "cost": 200, "min_stage": 2,
+		"desc": "Carry 20 things in a wobbly tower on your head.",
+	},
+	"sprinkler": {
+		"name": "Dew Sprinklers", "cost": 600, "min_stage": 3,
+		"desc": "Every patch stays watered forever. No more watering by hand.",
+	},
+}
+const UPGRADE_ORDER := [
+	"watering_can", "glowcap_spores", "basket", "boots", "beetle",
+	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
+]

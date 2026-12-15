@@ -1,0 +1,345 @@
+extends Node3D
+## The starting point. Builds the world (sky, valley, giant, garden, player, stall)
+## and runs the big moments: food flying into the mouth, and the growth cutscene.
+
+const GIANT_SCRIPT := preload("res://scripts/giant.gd")
+const GARDEN_SCRIPT := preload("res://scripts/garden.gd")
+const PLAYER_SCRIPT := preload("res://scripts/player.gd")
+const BEETLES_SCRIPT := preload("res://scripts/beetles.gd")
+const HUD_SCRIPT := preload("res://scripts/hud.gd")
+
+var giant: Node3D
+var garden: Node3D
+var player: CharacterBody3D
+var beetles: Node3D
+var hud: CanvasLayer
+
+var _stall: Node3D
+var _signpost: Node3D
+var _cutscene_camera: Camera3D
+var _cutscene_running := false
+var _shake := 0.0
+var _clouds: Array = []
+
+
+func _ready() -> void:
+	_build_sky_and_light()
+	_build_valley()
+
+	giant = GIANT_SCRIPT.new()
+	giant.name = "Giant"
+	add_child(giant)
+	giant.build(Game.giant_scale())
+
+	garden = GARDEN_SCRIPT.new()
+	garden.name = "Garden"
+	garden.giant = giant
+	add_child(garden)
+
+	_build_stall()
+	_build_signpost()
+	_place_props()
+
+	player = PLAYER_SCRIPT.new()
+	player.name = "Player"
+	player.giant = giant
+	player.garden = garden
+	player.main = self
+	add_child(player)
+	place_player_at_start()
+
+	beetles = BEETLES_SCRIPT.new()
+	beetles.name = "Beetles"
+	beetles.giant = giant
+	beetles.garden = garden
+	add_child(beetles)
+
+	_cutscene_camera = Camera3D.new()
+	_cutscene_camera.fov = 60.0
+	_cutscene_camera.far = 1500.0
+	add_child(_cutscene_camera)
+
+	hud = HUD_SCRIPT.new()
+	hud.name = "HUD"
+	hud.player = player
+	add_child(hud)
+
+	Game.fed.connect(_on_fed)
+	Game.stage_changed.connect(_on_stage_changed)
+	Game.craving_changed.connect(_on_craving_changed)
+	Game.game_reset.connect(_on_game_reset)
+
+
+func _process(delta: float) -> void:
+	# The mouth opens hopefully when anyone walks up carrying food.
+	var near_mouth: bool = player.global_position.distance_to(giant.feed_spot()) < giant.feed_radius() * 1.6
+	giant.mouth_wants_open = near_mouth and Game.inventory(Game.PLAYER_ID).size() > 0
+
+	for cloud in _clouds:
+		cloud.position.x += delta * 1.5
+		if cloud.position.x > 400.0:
+			cloud.position.x = -400.0
+
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta)
+		_cutscene_camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.6
+		_cutscene_camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.6
+
+
+# ------------------------------------------------------- used by other scripts --
+
+func place_player_at_start() -> void:
+	var spot := GiantShape.on_surface(GiantShape.SPAWN_SPOT, giant.size)
+	player.global_position = spot + Vector3(0.0, 0.5, 0.0)
+	player.velocity = Vector3.ZERO
+	player.face_camera(Vector3(0.0, 0.0, -1.0))
+
+func stall_position() -> Vector3:
+	return _stall.position
+
+func open_shop() -> void:
+	hud.open_shop()
+
+func actor_position(actor_id: int) -> Vector3:
+	if actor_id == Game.PLAYER_ID:
+		return player.global_position
+	return beetles.position_of(actor_id)
+
+
+func _on_game_reset() -> void:
+	get_tree().reload_current_scene()
+
+
+# ------------------------------------------------------------------ feeding --
+
+func _on_fed(actor_id: int, items: Array, _growth_gained: float) -> void:
+	# Throw each item in an arc into the mouth, one after another.
+	var from := actor_position(actor_id) + Vector3(0.0, 1.8, 0.0)
+	var shown := mini(items.size(), 14)
+	for i in shown:
+		var item := PlantVisuals.make_item(items[i])
+		item.scale = Vector3.ONE * 1.6
+		add_child(item)
+		item.global_position = from
+		var target: Vector3 = giant.mouth_position() + Vector3(randf_range(-2.0, 2.0), 0.0, 0.0) * giant.size
+		var arc_height := 4.0 + randf() * 2.0
+		var tween := item.create_tween()
+		tween.tween_interval(i * 0.07)
+		tween.tween_method(func(t: float):
+			item.global_position = from.lerp(target, t) + Vector3.UP * sin(t * PI) * arc_height
+			item.rotation.x = t * 9.0, 0.0, 1.0, 0.55)
+		tween.tween_callback(item.queue_free)
+	giant.chew(clampi(items.size(), 3, 12))
+
+
+func _on_craving_changed() -> void:
+	if Game.craving != "":
+		giant.sleep_talk("...mmm... %s..." % Balance.PLANTS[Game.craving]["word"], 7.0)
+
+
+# ----------------------------------------------------------- growth cutscene --
+
+func _on_stage_changed(_new_stage: int) -> void:
+	if _cutscene_running:
+		return
+	_play_growth_cutscene()
+
+
+## The reward moment: the camera pulls far back, the giant stirs and visibly grows.
+func _play_growth_cutscene() -> void:
+	_cutscene_running = true
+	player.frozen = true
+	hud.set_cutscene(true)
+	await get_tree().create_timer(1.2).timeout   # let the last bites land
+
+	var old_size: float = giant.size
+	var new_size: float = Game.giant_scale()
+	var look_at_point := Vector3(0.0, 4.0, -16.0) * new_size
+	var far_spot := Vector3(36.0, 17.0, -74.0) * new_size
+
+	# 1. Pull back from the player's camera to a wide shot of the whole giant.
+	_cutscene_camera.global_transform = player.camera.global_transform
+	_cutscene_camera.make_current()
+	var end_transform := Transform3D(Basis(), far_spot).looking_at(look_at_point)
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_cutscene_camera, "global_transform", end_transform, 2.2)
+	await tween.finished
+
+	# 2. It stirs...
+	Sfx.play("rumble", 2.0, 0.0)
+	_shake = 2.0
+	giant.stir(3.2)
+	await get_tree().create_timer(1.3).timeout
+
+	# 3. ...and grows. The garden, stall, beetles and player all move with it.
+	Sfx.play("stage", 0.0, 0.0)
+	giant.grow_to(new_size, 1.8)
+	garden.rebuild()
+	_place_props()
+	var ratio := new_size / old_size
+	beetles.rescale(ratio)
+	var pos := player.global_position * ratio
+	pos.y = maxf(pos.y, giant.surface_height(pos.x, pos.z)) + 1.0
+	player.global_position = pos
+	hud.show_stage_banner()
+	await get_tree().create_timer(4.2).timeout
+
+	# 4. Back to gardening.
+	player.camera.make_current()
+	_cutscene_camera.h_offset = 0.0
+	_cutscene_camera.v_offset = 0.0
+	player.frozen = false
+	hud.set_cutscene(false)
+	_cutscene_running = false
+	# A very big meal can fill two stages at once. If so, play it again.
+	if not is_equal_approx(giant.size, Game.giant_scale()):
+		_play_growth_cutscene()
+
+
+# ---------------------------------------------------------------- the world --
+
+func _build_sky_and_light() -> void:
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.42, 0.66, 0.9)
+	sky_material.sky_horizon_color = Color(0.9, 0.86, 0.78)
+	sky_material.ground_bottom_color = Color(0.5, 0.62, 0.45)
+	sky_material.ground_horizon_color = Color(0.9, 0.86, 0.78)
+	sky_material.sun_angle_max = 12.0
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.4
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.85, 0.87, 0.85)
+	environment.fog_density = 0.0009
+	environment.fog_sky_affect = 0.0
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48.0, 140.0, 0.0)
+	sun.light_color = Color(1.0, 0.95, 0.85)
+	sun.light_energy = 0.85
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 160.0
+	add_child(sun)
+
+
+func _build_valley() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 4
+	# Grass
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1600.0, 1600.0)
+	var ground := MeshInstance3D.new()
+	ground.mesh = plane
+	ground.material_override = Build.mat(GIANT_SCRIPT.GRASS)
+	ground.position.y = -0.02
+	add_child(ground)
+	# Hills around the valley
+	for i in 14:
+		var angle := TAU * i / 14.0 + random.randf() * 0.2
+		var distance := 300.0 + random.randf() * 120.0
+		var radius := 90.0 + random.randf() * 80.0
+		var green := Color(0.42, 0.62, 0.42).lerp(Color(0.55, 0.7, 0.62), random.randf())
+		Build.sphere(self, radius, green, Vector3(cos(angle) * distance, -radius * 0.25, sin(angle) * distance),
+			Vector3(1.0, 0.5 + random.randf() * 0.3, 1.0), 0.0, 16)
+	# Trees. Normal-sized ones, to show how huge the giant is.
+	for i in 170:
+		var spot := Vector3(random.randf_range(-230.0, 230.0), 0.0, random.randf_range(-230.0, 230.0))
+		if absf(spot.x) < 45.0 and absf(spot.z) < 95.0:
+			continue   # keep the giant's bed clear
+		var tree := Node3D.new()
+		tree.position = spot
+		var tall := random.randf_range(3.0, 6.5)
+		add_child(tree)
+		Build.cylinder(tree, 0.25, 0.35, tall * 0.5, Color(0.45, 0.32, 0.22), Vector3(0.0, tall * 0.25, 0.0))
+		var leaf := Color(0.3, 0.55, 0.3).lerp(Color(0.5, 0.68, 0.3), random.randf())
+		if random.randf() < 0.5:
+			Build.cylinder(tree, 0.0, tall * 0.38, tall * 0.8, leaf, Vector3(0.0, tall * 0.75, 0.0))
+		else:
+			Build.sphere(tree, tall * 0.36, leaf, Vector3(0.0, tall * 0.72, 0.0), Vector3(1.0, 0.9, 1.0), 0.0, 8)
+	# Wildflowers in front of the face
+	for i in 120:
+		var spot := Vector3(random.randf_range(-45.0, 45.0), 0.12, random.randf_range(-120.0, -58.0))
+		var petal: Color = [Color(1.0, 0.85, 0.3), Color(1.0, 0.6, 0.7), Color(0.95, 0.95, 1.0)][i % 3]
+		Build.sphere(self, 0.22, petal, spot, Vector3(1.0, 0.6, 1.0), 0.0, 6)
+	# Clouds
+	for i in 9:
+		var cloud := Node3D.new()
+		cloud.position = Vector3(random.randf_range(-400.0, 400.0), random.randf_range(90.0, 140.0),
+			random.randf_range(-350.0, 350.0))
+		add_child(cloud)
+		for k in 4:
+			Build.sphere(cloud, random.randf_range(12.0, 22.0), Color(1.0, 1.0, 1.0),
+				Vector3(k * 16.0 - 24.0, random.randf_range(-3.0, 3.0), random.randf_range(-6.0, 6.0)),
+				Vector3(1.0, 0.55, 1.0), 0.25, 10)
+		_clouds.append(cloud)
+
+
+func _build_stall() -> void:
+	_stall = Node3D.new()
+	_stall.name = "Stall"
+	add_child(_stall)
+	var wood := Color(0.62, 0.44, 0.28)
+	Build.box(_stall, Vector3(3.2, 1.0, 1.2), wood, Vector3(0.0, 0.5, 0.0))
+	Build.box(_stall, Vector3(3.4, 0.1, 1.4), wood.lightened(0.15), Vector3(0.0, 1.05, 0.0))
+	for x in [-1.5, 1.5]:
+		Build.cylinder(_stall, 0.07, 0.07, 2.8, wood.darkened(0.15), Vector3(x, 1.4, 0.55))
+		Build.cylinder(_stall, 0.07, 0.07, 2.8, wood.darkened(0.15), Vector3(x, 1.4, -0.55))
+	# Stripy awning
+	for i in 6:
+		var stripe := Color(0.9, 0.35, 0.3) if i % 2 == 0 else Color(0.97, 0.94, 0.85)
+		var cloth := Build.box(_stall, Vector3(0.6, 0.08, 1.9), stripe, Vector3(-1.5 + i * 0.6, 2.85, 0.0))
+		cloth.rotation_degrees.x = 10.0
+	# Goods on the counter
+	Build.sphere(_stall, 0.2, PlantVisuals.HONEY, Vector3(-1.0, 1.3, 0.2), Vector3.ONE, 0.3, 8)
+	Build.sphere(_stall, 0.22, PlantVisuals.MOSS, Vector3(-0.5, 1.28, -0.1), Vector3(1.0, 0.75, 1.0), 0.0, 8)
+	Build.cylinder(_stall, 0.2, 0.15, 0.3, Color(0.5, 0.65, 0.8), Vector3(0.9, 1.25, 0.0))
+	# The tinyfolk trader, with a pointy hat
+	var trader := Node3D.new()
+	trader.position = Vector3(0.2, 0.0, 0.95)
+	_stall.add_child(trader)
+	Build.sphere(trader, 0.3, Color(0.75, 0.5, 0.3), Vector3(0.0, 0.42, 0.0), Vector3(1.0, 1.3, 1.0))
+	Build.sphere(trader, 0.22, Color(0.96, 0.8, 0.66), Vector3(0.0, 0.95, 0.0))
+	Build.cylinder(trader, 0.0, 0.26, 0.5, Color(0.35, 0.6, 0.4), Vector3(0.0, 1.35, 0.0))
+	var sign_text := Build.label(_stall, "TINYFOLK TRADING\nfood bought, tools sold", Vector3(0.0, 3.6, 0.0), 40,
+		Color(1.0, 0.95, 0.8))
+	# A notice from the neighbours
+	var board := Node3D.new()
+	board.position = Vector3(-3.4, 0.0, 0.4)
+	board.rotation_degrees.y = 20.0
+	_stall.add_child(board)
+	Build.cylinder(board, 0.06, 0.06, 1.6, wood.darkened(0.2), Vector3(0.0, 0.8, 0.0))
+	Build.box(board, Vector3(1.5, 0.9, 0.08), Color(0.95, 0.92, 0.8), Vector3(0.0, 1.6, 0.0))
+	var notice := Build.label(board, "NOTICE\nSnoring complaints\ngo in the box.\nThe box is full.", Vector3(0.0, 1.6, -0.06),
+		26, Color(0.25, 0.2, 0.18), false)
+	notice.pixel_size = 0.006
+	notice.outline_size = 0
+	notice.rotation_degrees.y = 180.0
+
+
+func _build_signpost() -> void:
+	_signpost = Node3D.new()
+	add_child(_signpost)
+	var wood := Color(0.62, 0.44, 0.28)
+	Build.cylinder(_signpost, 0.08, 0.1, 2.2, wood.darkened(0.2), Vector3(0.0, 1.1, 0.0))
+	Build.box(_signpost, Vector3(2.6, 0.9, 0.1), wood.lightened(0.2), Vector3(0.0, 2.0, 0.0))
+	for facing in [0.0, 180.0]:
+		var text := Build.label(_signpost, "MOUTH: straight ahead,\nthen down an arm.\n(Or over the head,\nif you are brave.)",
+			Vector3(0.0, 2.0, 0.0), 30, Color(0.25, 0.18, 0.12), false)
+		text.pixel_size = 0.006
+		text.outline_size = 0
+		text.rotation_degrees.y = facing
+		text.position.z = 0.06 if facing == 0.0 else -0.06
+
+
+## Puts the stall and signpost where they belong for the giant's current size.
+func _place_props() -> void:
+	_stall.position = GiantShape.STALL_SPOT * giant.size
+	_stall.rotation_degrees.y = 200.0
+	_signpost.position = GiantShape.on_surface(Vector3(4.5, 0.0, -1.0), giant.size)
