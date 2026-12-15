@@ -161,7 +161,7 @@ func _find_action() -> Dictionary:
 	# 1. A soil patch?
 	var nearest := -1
 	var nearest_distance := REACH
-	for i in Game.unlocked_tile_count():
+	for i in Game.unlocked_tiles():
 		var spot: Vector3 = garden.tile_position(i)
 		var distance := Vector2(here.x - spot.x, here.z - spot.z).length()
 		if distance < nearest_distance and absf(here.y - spot.y) < 3.0:
@@ -170,6 +170,9 @@ func _find_action() -> Dictionary:
 	if nearest >= 0:
 		var tile: Dictionary = Game.tiles[nearest]
 		if tile["plant"] == "":
+			var problem := Game.why_not_plant(nearest, selected_seed)
+			if problem != "":
+				return {"type": "none", "text": problem + " Pick another seed."}
 			return {"type": "plant", "tile": nearest,
 				"text": "Plant %s" % Balance.PLANTS[selected_seed]["name"]}
 		var plant_name: String = Balance.PLANTS[tile["plant"]]["name"]

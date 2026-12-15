@@ -15,12 +15,18 @@ const PLANTS := {
 		"name": "Glowcap", "grow_time": 20.0, "growth": 5.0, "sell": 6,
 		"unlock": "glowcap_spores", "word": "mushrooms",
 	},
+	# "region" means it only grows in that region. Grow time follows the plant rules
+	# in ROADMAP.md. The Beard Forest is always damp, so this takes 20 seconds there.
+	"beardberry": {
+		"name": "Beardberry", "grow_time": 40.0, "growth": 12.0, "sell": 14,
+		"unlock": "beard_comb", "word": "berries", "region": "beard",
+	},
 	"honeybell": {
 		"name": "Honeybell", "grow_time": 40.0, "growth": 20.0, "sell": 20,
 		"unlock": "honeybell_seeds", "word": "something sweet",
 	},
 }
-const PLANT_ORDER := ["moss", "glowcap", "honeybell"]
+const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry"]
 
 ## Growth needed to finish each stage. When a stage fills, the giant stirs and grows.
 const STAGE_GOALS := [24.0, 400.0, 5000.0]
@@ -32,6 +38,12 @@ const TILES_PER_STAGE := [6, 12, 18, 30]
 ## Patches from this number on are the warm Heart Plains, where plants grow faster.
 const HEART_PLAINS_START := 18
 const HEART_PLAINS_SPEED := 1.5
+## The Beard Forest: eight patches on the ground in front of the chin, opened by
+## buying the Beard Comb. It is shady and damp: soil there never dries out, and
+## moss loves it.
+const BEARD_START := 30
+const BEARD_TILES := 8
+const BEARD_MOSS_SPEED := 2.0
 
 ## Watering
 const WATER_TIME := 45.0   # seconds a patch stays wet
@@ -68,7 +80,7 @@ const MOOD_NAMES := [[0.3, "Grumpy"], [0.55, "Peckish"], [0.8, "Content"], [1.01
 ## The more different foods it remembers at once, the more growth every meal gives.
 const VARIETY_MEMORY := 150.0   # seconds a food stays "remembered"
 ## Growth multiplier for remembering 0, 1, 2, 3 (or more) different foods.
-const VARIETY_BONUS := [1.0, 1.0, 1.25, 1.5]
+const VARIETY_BONUS := [1.0, 1.0, 1.25, 1.5, 1.75]
 
 ## Storage chests: buy at the stall, press Q to put one down anywhere.
 const CHEST_CAPACITY := 40           # items one chest holds
@@ -97,6 +109,10 @@ const UPGRADES := {
 	"glowcap_spores": {
 		"name": "Glowcap Spores", "cost": 20, "min_stage": 1,
 		"desc": "A new crop (press 2). Slower than moss, but five times as filling.",
+	},
+	"beard_comb": {
+		"name": "Beard Comb", "cost": 60, "min_stage": 1,
+		"desc": "The tinyfolk comb out the giant's beard. Opens the Beard Forest by the chin, and a new crop that only grows there (press 4).",
 	},
 	"basket": {
 		"name": "Wicker Basket", "cost": 40, "min_stage": 1,
@@ -134,6 +150,6 @@ const UPGRADES := {
 	},
 }
 const UPGRADE_ORDER := [
-	"watering_can", "chest", "glowcap_spores", "basket", "boots", "beetle",
+	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]

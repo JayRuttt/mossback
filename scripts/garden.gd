@@ -6,12 +6,14 @@ extends Node3D
 const SOIL_DRY := Color(0.55, 0.4, 0.27)
 const SOIL_WET := Color(0.33, 0.24, 0.18)
 const SOIL_RICH := Color(0.3, 0.42, 0.2)
+const BEARD_TANGLE := Color(0.6, 0.7, 0.5)
 const RUBBLE := Color(0.5, 0.5, 0.49)
 
 var giant: Node3D
 
 var _patches: Array = []   # One Dictionary of nodes per soil patch.
 var _time := 0.0
+var _open_count := -1     # how many patches were open when we last built the models
 
 
 func _ready() -> void:
@@ -23,13 +25,14 @@ func rebuild() -> void:
 	for child in get_children():
 		child.queue_free()
 	_patches.clear()
+	_open_count = Game.unlocked_tiles().size()
 	var s: float = giant.size
 	for i in Game.TOTAL_TILES:
 		var root := Node3D.new()
 		root.position = GiantShape.tile_position(i, s)
 		add_child(root)
 		var patch := {"root": root, "plant_id": "", "plant": null, "soil": null, "pop": 0.0, "marker": null}
-		if i < Game.unlocked_tile_count():
+		if Game.is_tile_unlocked(i):
 			var soil := Build.cylinder(root, 1.15, 1.25, 0.14, SOIL_DRY)
 			soil.material_override = soil.material_override.duplicate()
 			patch["soil"] = soil
@@ -42,6 +45,12 @@ func rebuild() -> void:
 				var angle := TAU * k / 8.0 + i
 				Build.sphere(root, 0.14, RUBBLE.lightened(0.25),
 					Vector3(cos(angle) * 1.3, 0.05, sin(angle) * 1.3), Vector3(1.0, 0.7, 1.0), 0.0, 6)
+		elif Game.is_beard_tile(i):
+			# The uncombed beard: mossy tangles covering the soil.
+			for k in 5:
+				var angle := TAU * k / 5.0 + i * 0.9
+				Build.sphere(root, 0.6 + 0.15 * (k % 2), BEARD_TANGLE.darkened(0.06 * k),
+					Vector3(cos(angle) * 0.6, 0.3 + 0.1 * (k % 3), sin(angle) * 0.6), Vector3(1.0, 0.8, 1.0), 0.0, 8)
 		elif i < Balance.HEART_PLAINS_START or Game.stage >= 2:
 			# Not open yet: a pile of rocks hints that something is under there.
 			for k in 4:
@@ -57,7 +66,13 @@ func tile_position(index: int) -> Vector3:
 
 func _process(delta: float) -> void:
 	_time += delta
-	for i in mini(Game.unlocked_tile_count(), _patches.size()):
+	# A new region opened (for example the Beard Forest)? Build its soil.
+	if Game.unlocked_tiles().size() != _open_count:
+		rebuild()
+		return
+	for i in _patches.size():
+		if not Game.is_tile_unlocked(i):
+			continue
 		var patch: Dictionary = _patches[i]
 		var tile: Dictionary = Game.tiles[i]
 

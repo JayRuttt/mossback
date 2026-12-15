@@ -113,6 +113,7 @@ func _find_ripe_tile(beetle: Dictionary) -> int:
 			claimed[other["tile"]] = true
 	var best := -1
 	var best_distance := INF
+	# Beetles only work the giant's back for now. The Beard Forest is yours.
 	for i in Game.unlocked_tile_count():
 		var tile: Dictionary = Game.tiles[i]
 		if tile["plant"] == "" or tile["progress"] < 1.0 or claimed.has(i):

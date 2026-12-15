@@ -77,7 +77,8 @@ func _process(delta: float) -> void:
 	_mood_fill.bg_color = Color(0.75, 0.45, 0.4).lerp(Color(0.98, 0.62, 0.68), Game.contentment)
 	_mood_label.text = "Mood: %s (plants grow x%.2f)" % [Game.mood_name(), Game.mood_speed()]
 	# Variety only matters once there is more than one crop to grow.
-	_variety_label.visible = Game.is_seed_unlocked("glowcap") or Game.is_seed_unlocked("honeybell")
+	_variety_label.visible = (Game.is_seed_unlocked("glowcap") or Game.is_seed_unlocked("honeybell")
+		or Game.is_seed_unlocked("beardberry"))
 	if _variety_label.visible:
 		var names: Array = []
 		var soonest := INF
@@ -171,6 +172,9 @@ func _current_hint() -> String:
 		return "The Heart Plains are open, between the sign and the shoulders. Plants grow faster there."
 	if Game.stage == 0:
 		return "Feed the giant to fill the growth bar. Food is growth OR coins, your choice."
+	if Game.has_upgrade("beard_comb") and Game.tiles[Balance.BEARD_START]["fertility"] == 0.0 \
+			and Game.tiles[Balance.BEARD_START + 1]["fertility"] == 0.0:
+		return "The Beard Forest is open: on the ground beside the mouth. Press 4 for Beardberries."
 	if Game.stage == 1 and not Game.has_upgrade("glowcap_spores"):
 		return "It grew! New soil opened up, and the stall has new things to sell."
 	return "Keep feeding. Every stage makes the giant bigger and opens more of its back."
@@ -542,4 +546,4 @@ func _controls_text() -> String:
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
 		+ "Place or pick up a chest: Q\n"
-		+ "Choose seed: 1 2 3     Pause / free the mouse: Esc")
+		+ "Choose seed: 1 2 3 4   Pause / free the mouse: Esc")

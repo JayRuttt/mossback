@@ -22,7 +22,7 @@ signal game_reset
 const SAVE_PATH := "user://mossback_save.json"
 const PLAYER_ID := 1
 const FIRST_BEETLE_ID := 100
-const TOTAL_TILES := 30
+const TOTAL_TILES := 38
 
 var coins: int = 0
 var growth: float = 0.0            ## Growth inside the current stage.
@@ -76,6 +76,32 @@ func _notification(what: int) -> void:
 
 func unlocked_tile_count() -> int:
 	return Balance.TILES_PER_STAGE[mini(stage, Balance.TILES_PER_STAGE.size() - 1)]
+
+func is_beard_tile(index: int) -> bool:
+	return index >= Balance.BEARD_START
+
+func is_tile_unlocked(index: int) -> bool:
+	if index < 0 or index >= TOTAL_TILES:
+		return false
+	if is_beard_tile(index):
+		return has_upgrade("beard_comb")
+	return index < unlocked_tile_count()
+
+## The numbers of every soil patch that is open right now, in any region.
+func unlocked_tiles() -> Array:
+	var open: Array = []
+	for i in TOTAL_TILES:
+		if is_tile_unlocked(i):
+			open.append(i)
+	return open
+
+## Some plants only grow in one region. Returns "" if the plant can go on this
+## patch, or a short reason why not.
+func why_not_plant(tile_index: int, plant_id: String) -> String:
+	var region: String = Balance.PLANTS[plant_id].get("region", "")
+	if region == "beard" and not is_beard_tile(tile_index):
+		return "%s only grows in the Beard Forest, by the chin." % Balance.PLANTS[plant_id]["name"]
+	return ""
 
 func is_final_stage() -> bool:
 	return stage >= Balance.STAGE_GOALS.size()
@@ -190,6 +216,8 @@ func request_plant(actor_id: int, tile_index: int, plant_id: String) -> bool:
 	var tile: Dictionary = tiles[tile_index]
 	if tile["plant"] != "":
 		return false
+	if why_not_plant(tile_index, plant_id) != "":
+		return false
 	tile["plant"] = plant_id
 	tile["progress"] = 0.0
 	stats["planted"] += 1
@@ -241,9 +269,10 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 func request_place_chest(actor_id: int, spot: Vector3, giant_size: float) -> bool:
 	if chests_in_pocket() <= 0:
 		return false
-	for i in unlocked_tile_count():
+	for i in unlocked_tiles():
 		var tile_spot := GiantShape.tile_position(i, giant_size)
-		if Vector2(spot.x - tile_spot.x, spot.z - tile_spot.z).length() < Balance.CHEST_KEEP_CLEAR:
+		if Vector2(spot.x - tile_spot.x, spot.z - tile_spot.z).length() < Balance.CHEST_KEEP_CLEAR \
+				and absf(spot.y - tile_spot.y) < 3.0:
 			if actor_id == PLAYER_ID:
 				toast.emit("Too close to a soil patch. Step back a little.")
 				Sfx.play("error")
@@ -393,9 +422,9 @@ func request_buy(_actor_id: int, upgrade_id: String) -> bool:
 
 func _tick_garden(delta: float) -> void:
 	var sprinklers := has_upgrade("sprinkler")
-	for i in unlocked_tile_count():
+	for i in unlocked_tiles():
 		var tile: Dictionary = tiles[i]
-		if sprinklers:
+		if sprinklers or is_beard_tile(i):
 			tile["water"] = Balance.WATER_TIME
 		elif tile["water"] > 0.0:
 			tile["water"] = maxf(0.0, tile["water"] - delta)
@@ -406,7 +435,10 @@ func _tick_garden(delta: float) -> void:
 			speed *= Balance.WATER_SPEED
 		speed *= 1.0 + Balance.FERTILITY_SPEED_BONUS * tile["fertility"]
 		speed *= mood_speed()
-		if i >= Balance.HEART_PLAINS_START:
+		if is_beard_tile(i):
+			if tile["plant"] == "moss":
+				speed *= Balance.BEARD_MOSS_SPEED
+		elif i >= Balance.HEART_PLAINS_START:
 			speed *= Balance.HEART_PLAINS_SPEED
 		tile["progress"] = minf(1.0, tile["progress"] + speed * delta)
 		if tile["progress"] >= 1.0:
@@ -462,7 +494,7 @@ func _tick_variety(delta: float) -> void:
 
 
 func _tile_ok(index: int) -> bool:
-	return index >= 0 and index < unlocked_tile_count()
+	return is_tile_unlocked(index)
 
 
 # -------------------------------------------------------------- save and load --
@@ -582,6 +614,7 @@ func _setup_controls() -> void:
 	_add_keys("seed_1", [KEY_1])
 	_add_keys("seed_2", [KEY_2])
 	_add_keys("seed_3", [KEY_3])
+	_add_keys("seed_4", [KEY_4])
 	_add_keys("place", [KEY_Q])
 	_add_keys("menu", [KEY_ESCAPE])
 
