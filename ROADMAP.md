@@ -49,7 +49,7 @@ garden that feels different from the first.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 1.1 | Contentment | A mood meter for the giant. A happy giant makes everything grow faster. It drifts down slowly and a belly rumble warns you. |
+| 1.1 | Contentment (built) | A mood meter for the giant. A happy giant makes everything grow faster. It drifts down slowly and a belly rumble warns you. |
 | 1.2 | Variety bonus | Feeding several different foods in a row pays more than one food over and over. |
 | 1.3 | Deeper cravings | Sleep-talk bubbles you can read from the garden, a timer, and a streak reward for meeting cravings in a row. |
 | 1.4 | The Beard Forest | A second region near the chin: humid and shady. It has its own crop that only grows there, and moss grows faster in it. |

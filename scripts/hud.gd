@@ -16,6 +16,9 @@ var _growth_label: Label
 var _coins_label: Label
 var _carry_label: Label
 var _craving_label: Label
+var _mood_bar: ProgressBar
+var _mood_fill: StyleBoxFlat
+var _mood_label: Label
 var _hint_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
@@ -68,6 +71,9 @@ func _process(delta: float) -> void:
 	var carried := Game.inventory(Game.PLAYER_ID).size()
 	_carry_label.text = "Carrying: %d / %d" % [carried, Game.capacity(Game.PLAYER_ID)]
 	_carry_label.modulate = GOLD if Game.is_full(Game.PLAYER_ID) else Color.WHITE
+	_mood_bar.value = lerpf(_mood_bar.value, Game.contentment, minf(1.0, delta * 4.0))
+	_mood_fill.bg_color = Color(0.75, 0.45, 0.4).lerp(Color(0.98, 0.62, 0.68), Game.contentment)
+	_mood_label.text = "Mood: %s (plants grow x%.2f)" % [Game.mood_name(), Game.mood_speed()]
 	if Game.craving != "":
 		_craving_label.visible = true
 		_craving_label.text = "Dreaming of %s: double growth! (%ds)" % [
@@ -314,6 +320,22 @@ func _build_status() -> void:
 	box.add_child(_growth_bar)
 	_growth_label = _make_label("", 15, CREAM)
 	box.add_child(_growth_label)
+	_mood_bar = ProgressBar.new()
+	_mood_bar.show_percentage = false
+	_mood_bar.custom_minimum_size = Vector2(0.0, 12.0)
+	_mood_bar.max_value = 1.0
+	_mood_bar.step = 0.001
+	_mood_bar.value = Game.contentment
+	_mood_fill = StyleBoxFlat.new()
+	_mood_fill.set_corner_radius_all(6)
+	var mood_back := StyleBoxFlat.new()
+	mood_back.bg_color = Color(0.0, 0.0, 0.0, 0.4)
+	mood_back.set_corner_radius_all(6)
+	_mood_bar.add_theme_stylebox_override("fill", _mood_fill)
+	_mood_bar.add_theme_stylebox_override("background", mood_back)
+	box.add_child(_mood_bar)
+	_mood_label = _make_label("", 15, CREAM)
+	box.add_child(_mood_label)
 	_craving_label = _make_label("", 15, GOLD)
 	box.add_child(_craving_label)
 	var row := HBoxContainer.new()
