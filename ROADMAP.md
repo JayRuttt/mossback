@@ -44,6 +44,36 @@ against it before it goes in:
 - **No plant should beat the buff.** If a new plant is so strong that mood stops
   mattering, its numbers are wrong.
 
+### The plant plan
+
+Jay's note after Milestone 1: the game still feels early, and it should end up with
+**significantly more plants**, especially once automation is helping. So plants are a
+main thing the player collects, and the number grows with every milestone:
+
+| By the end of | Plants | Where the new ones come from |
+| --- | --- | --- |
+| Milestone 1 (now) | 4 | Moss Puff, Glowcap, Honeybell, Beardberry |
+| Milestone 2 | 8 | Four helper crops, built for automation |
+| Milestone 4 | 14 | The Belly Wetland's crops and kitchen ingredients |
+| Milestone 5 | 20 or more | Rare plants from the Seed Bank |
+
+**Why automation and plants go together.** Helpers take over the easy plants, which
+frees your hands for new ones that need more care. Each batch of plants should give the
+player a new kind of decision, not just a bigger number. The kinds we plan to use:
+
+- **Slow giants.** Plants that take minutes, not seconds, and are worth a lot. Dull to
+  wait on by hand, perfect for beetles to tend.
+- **Pick-again bushes.** Plants that stay in the ground and give fruit over and over,
+  so a hauling beetle always has something to carry.
+- **Thirsty plants.** Plants that only grow while watered, which makes a watering
+  beetle or sprinklers worth having.
+- **Neighbours.** Plants that help or hinder what grows next to them, so the layout of
+  a region matters.
+- **Region specials.** Plants that only grow in one region, like the Beardberry.
+- **Ingredients.** Plants worth little raw but a lot once cooked.
+
+Every new plant still follows the rules for designing a new plant above.
+
 ### What "done" means for a feature
 
 - It works in a real play session, not just in theory.
@@ -59,7 +89,7 @@ Times are rough guesses for part-time work, not promises.
 Plant, pick, carry, feed. Three crops, watering, a shop with nine upgrades, beetle
 helpers, simple cravings, three growth stages where the giant visibly grows, autosave.
 
-### Milestone 1: A giant with moods (next)
+### Milestone 1: A giant with moods (done)
 
 **Goal:** feeding becomes a choice, not just a number, and there is a second place to
 garden that feels different from the first.
@@ -79,7 +109,7 @@ cravings, and can explain what Contentment does without being told.
 **Playtest questions:** Did you change what you planted because of a craving? Was the
 second region worth the walk? Did the gags make you smile or get in the way?
 
-### Milestone 2: Helpers
+### Milestone 2: Helpers (next)
 
 **Goal:** the first region can run itself, so the player's attention moves to the new
 one. Automation should feel alive, not like a factory.
@@ -91,9 +121,10 @@ one. Automation should feel alive, not like a factory.
 | 2.3 | Seed birds | Birds that replant empty patches with a crop you choose per region. |
 | 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. |
 | 2.5 | Away progress | The garden keeps growing while the game is closed, up to a sensible limit. |
+| 2.6 | Helper crops | Four new plants that are built for automation (see the plant plan above). They are slow or fiddly by hand and shine once beetles and birds look after them. |
 
 **Finish line:** Jay can leave the Spine Meadow alone for ten minutes and come back to
-find it has fed the giant by itself.
+find it has fed the giant by itself, and is growing at least six different plants.
 
 **Playtest questions:** Did automation arrive at the right moment? Is there still
 something fun to do with your hands?
@@ -123,7 +154,7 @@ friend.
 | 4.1 | The roll | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
 | 4.2 | Tinyfolk village | A small village appears, with a specialist (a baker) and a building. |
 | 4.3 | Cooking | A kitchen turns raw crops into meals worth far more growth. |
-| 4.4 | More crops | Enough plants that each region has two or three of its own. |
+| 4.4 | More crops | Six more plants, including the Belly Wetland's own and the first that are only worth growing for the kitchen. |
 
 **Finish line:** a new player reaches the roll in about two hours and wants to keep going.
 
@@ -136,6 +167,7 @@ friend.
 | 5.1 | The wake | Fill the final stage and the giant stands up and walks away. |
 | 5.2 | Seed Bank | Permanent upgrades you keep between runs. |
 | 5.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
+| 5.4 | Late crops | Six or more rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
 
 **Finish line:** Jay finishes a full run (target 8 to 12 hours) and starts a second.
 
