@@ -33,6 +33,7 @@ var _action := {}
 var _repeat_timer := 0.0
 var _walk_cycle := 0.0
 var _time := 0.0
+var _flight := {}             # filled in while a sneeze is carrying you through the air
 
 
 func _ready() -> void:
@@ -46,6 +47,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
+	if is_flying():
+		_fly(delta)
+		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
@@ -116,7 +120,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_refresh_stack()
-	if frozen:
+	if frozen or is_flying():
 		prompt_text = ""
 		return
 
@@ -194,22 +198,58 @@ func _find_action() -> Dictionary:
 			return {"type": "take", "chest": chest, "text": "Take food from the chest (%d inside)" % stored}
 		return {"type": "none", "text": "An empty chest. Press Q to pick it up."}
 
-	# 3. The mouth?
+	# 3. The nose hair that dangles beside the mouth?
+	if here.distance_to(giant.tickle_spot()) < giant.tickle_radius():
+		return {"type": "sneeze", "text": "Tug the nose hair (a sneeze ride up to the garden)"}
+
+	# 4. The mouth?
 	var carried := Game.inventory(actor_id).size()
 	if here.distance_to(giant.feed_spot()) < giant.feed_radius():
 		if carried > 0:
 			return {"type": "feed", "text": "Feed the giant (%d)" % carried}
 		return {"type": "none", "text": "The mouth. It wants food from the garden on its back."}
 
-	# 4. The tinyfolk stall?
+	# 5. The tinyfolk stall?
 	if here.distance_to(main.stall_position()) < 5.0:
 		return {"type": "shop", "text": "Trade with the tinyfolk"}
 	return {}
 
 
+## True while a sneeze has hold of you (the wind-up and the flight).
+func is_flying() -> bool:
+	return not _flight.is_empty()
+
+
+## Sends the player through the air in a big arc to `target`, after a short wait.
+func launch(target: Vector3, arc_height: float, wait: float, seconds: float) -> void:
+	_flight = {"from": global_position, "to": target, "height": arc_height,
+		"wait": wait, "seconds": seconds, "time": 0.0}
+	velocity = Vector3.ZERO
+
+
+func _fly(delta: float) -> void:
+	if _flight["wait"] > 0.0:
+		# Ah... ah... hold on to the hair and wobble.
+		_flight["wait"] -= delta
+		_visual.rotation.z = 0.2 * sin(_time * 30.0)
+		return
+	_flight["time"] += delta
+	var along: float = clampf(_flight["time"] / _flight["seconds"], 0.0, 1.0)
+	var spot: Vector3 = _flight["from"].lerp(_flight["to"], along)
+	spot.y += _flight["height"] * 4.0 * along * (1.0 - along)
+	global_position = spot
+	_visual.rotation.z = 0.0
+	_visual.rotation.x = -along * TAU * 3.0   # tumbling head over heels
+	if along >= 1.0:
+		_flight = {}
+		_visual.rotation.x = 0.0
+		velocity = Vector3.ZERO
+		Sfx.play("plant", 0.0, 0.1)
+
+
 ## Bounces the player into the air, for when the giant jolts under their feet.
 func hop(speed: float) -> void:
-	if is_on_floor() and not frozen:
+	if is_on_floor() and not frozen and not is_flying():
 		velocity.y = speed
 
 
@@ -260,6 +300,8 @@ func _do_action() -> void:
 			Game.request_store(actor_id, _action["chest"])
 		"take":
 			Game.request_take(actor_id, _action["chest"])
+		"sneeze":
+			Game.request_sneeze(actor_id)
 		"shop":
 			main.open_shop()
 

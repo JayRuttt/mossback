@@ -39,6 +39,7 @@ var _mouth_open := 0.0
 var _snore_timer := 3.0
 var _stir := 0.0               # 0..1 while the giant is stirring in a cutscene
 var _talk_time_left := 0.0
+var _hair_tip: MeshInstance3D
 var _hiccup := 0.0             # 1 at the moment of a hiccup, fading to 0
 
 
@@ -111,6 +112,29 @@ func belly_rumble() -> void:
 	tween.tween_property(self, "_stir", 0.0, 0.4)
 
 
+## Ah... ah... CHOO! The head rears back for `windup` seconds, then snaps forward.
+func sneeze(windup: float) -> void:
+	sleep_talk("...ah... ah...", windup + 0.2)
+	var tween := create_tween()
+	tween.tween_property(self, "_stir", 1.6, windup).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(_sneeze_blast)
+	tween.tween_property(self, "_stir", 0.0, 0.5)
+
+
+func _sneeze_blast() -> void:
+	Sfx.play("sneeze", -4.0, 0.05)
+	sleep_talk("...CHOO!", 3.0)
+	_hiccup = 1.0
+
+
+func tickle_spot() -> Vector3:
+	return GiantShape.TICKLE_SPOT * size
+
+
+func tickle_radius() -> float:
+	return GiantShape.TICKLE_RADIUS * maxf(1.0, size * 0.9)
+
+
 ## Hic! The whole head jumps.
 func hiccup() -> void:
 	Sfx.play("hiccup", -5.0, 0.06)
@@ -178,6 +202,10 @@ func _process(delta: float) -> void:
 		_brows[i].rotation_degrees.z = frown * side
 		_brows[i].position.y = lerpf(8.5, 9.1, _mood_shown)
 		_cheeks[i].scale = Vector3(1.0, 0.7, 0.3) * lerpf(0.5, 1.25, _mood_shown)
+
+	# The tip of the nose hair twitches so it catches the eye.
+	if _hair_tip:
+		_hair_tip.scale = Vector3.ONE * (1.0 + 0.15 * sin(_time * 4.0))
 
 	# The dream bubble bobs and turns so you can spot it from anywhere.
 	if _dream_food:
@@ -368,6 +396,18 @@ func _make_head() -> void:
 	Build.sphere(_eyeball, 0.5, dark, Vector3(0.1, -0.1, -0.5), Vector3(1.0, 1.0, 0.5))
 	# Nose
 	Build.sphere(_head, 1.5, skin.darkened(0.06), Vector3(0.0, 5.5, -7.9), Vector3(1.0, 1.15, 1.0))
+	# One long nose hair that droops to the ground beside the mouth. Tug it for a sneeze.
+	var hair := Color(0.93, 0.92, 0.84)
+	var hair_from := Vector3(0.7, 4.6, -8.6)
+	var hair_to := Vector3(3.5, 0.35, -10.5)
+	for k in 14:
+		var along := k / 13.0
+		var spot := hair_from.lerp(hair_to, along)
+		spot.y = lerpf(hair_from.y, hair_to.y, pow(along, 0.6))   # droops quickly, then trails
+		Build.sphere(_head, 0.16, hair, spot, Vector3(1.0, 1.6, 1.0), 0.0, 6)
+	_hair_tip = Build.sphere(_head, 0.45, hair.lightened(0.3), hair_to, Vector3.ONE, 0.25, 10)
+	var hair_sign := Build.label(_head, "Tug me", hair_to + Vector3(0.0, 1.9, 0.0), 64, Color(1.0, 0.95, 0.8))
+	hair_sign.pixel_size = 0.008
 	# Mouth: a dark cave, an upper lip, and a lower lip that moves.
 	Build.sphere(_head, 1.0, Color(0.16, 0.08, 0.09), Vector3(0.0, 2.6, -7.1), Vector3(4.3, 1.9, 1.3), 0.0, 16)
 	Build.sphere(_head, 1.0, skin.darkened(0.04), Vector3(0.0, 3.95, -7.55), Vector3(4.7, 0.7, 1.3), 0.0, 16)

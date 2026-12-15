@@ -48,6 +48,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   as fast there, and Beardberries grow nowhere else.
 - Every couple of minutes the giant hiccups. Every ripe plant is shaken loose and
   hops about for 25 seconds. Pick one while it is hopping to get an extra.
+- A long nose hair dangles to the ground beside the mouth. Tug it with E and the
+  giant sneezes you all the way up to the garden. A free ride back after feeding.
 - The stall sells storage chests. Press Q to put one down anywhere, then E to put
   food in or take it out. Handy for saving food until the giant craves it.
 - Sometimes it dreams of a food, shown in a thought bubble above its head. That food

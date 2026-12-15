@@ -163,3 +163,12 @@ const HICCUP_GAP_MAX := 140.0
 const HICCUP_LOOSE_TIME := 25.0  # how long plants stay loose
 const HICCUP_BONUS := 1          # extra items from picking a loose plant
 const HICCUP_HOP := 7.0          # how hard the hiccup bounces the player
+
+
+# ------------------------------------------------------------------- sneezes --
+## Tug the nose hair that dangles beside the mouth and the giant sneezes you
+## all the way up to the garden on its back. A free ride after feeding.
+const SNEEZE_WINDUP := 1.1       # seconds of "ah... ah..." before the CHOO
+const SNEEZE_FLIGHT := 2.4       # seconds in the air
+const SNEEZE_ARC := 26.0         # how high the flight goes (for a size-1 giant)
+const SNEEZE_COOLDOWN := 10.0    # seconds before the nose can be tickled again

@@ -79,6 +79,7 @@ func _ready() -> void:
 	Game.craving_missed.connect(_on_craving_missed)
 	Game.belly_rumbled.connect(_on_belly_rumbled)
 	Game.hiccuped.connect(_on_hiccuped)
+	Game.sneezed.connect(_on_sneezed)
 	Game.game_reset.connect(_on_game_reset)
 
 
@@ -161,6 +162,13 @@ func _on_craving_missed() -> void:
 func _on_belly_rumbled() -> void:
 	if not _cutscene_running:
 		giant.belly_rumble()
+
+
+func _on_sneezed(actor_id: int) -> void:
+	giant.sneeze(Balance.SNEEZE_WINDUP)
+	if actor_id == Game.PLAYER_ID:
+		var landing := GiantShape.on_surface(GiantShape.SNEEZE_LANDING, giant.size) + Vector3(0.0, 0.3, 0.0)
+		player.launch(landing, Balance.SNEEZE_ARC * giant.size, Balance.SNEEZE_WINDUP, Balance.SNEEZE_FLIGHT)
 
 
 func _on_hiccuped(_loosened: int) -> void:

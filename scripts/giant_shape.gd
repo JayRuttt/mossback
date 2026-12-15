@@ -23,6 +23,10 @@ const STALL_SPOT := Vector3(8.5, 0.0, -53.0)
 ## The middle of the Beard Forest, on the ground to one side of the mouth.
 const BEARD_CENTER := Vector3(-9.0, 0.0, -53.0)
 const SPAWN_SPOT := Vector3(1.5, 0.0, 5.0)
+## Where the nose hair touches the ground, and where a sneeze lands you.
+const TICKLE_SPOT := Vector3(3.5, 0.0, -41.5)
+const TICKLE_RADIUS := 2.4
+const SNEEZE_LANDING := Vector3(0.0, 0.0, 2.0)
 
 ## Height of the giant at (x, z) for a giant of size s.
 static func height(x: float, z: float, s: float) -> float:
