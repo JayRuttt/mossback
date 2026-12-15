@@ -20,6 +20,8 @@ const MOUTH := Vector3(0.0, 2.7, -38.6)
 const FEED_SPOT := Vector3(0.0, 0.0, -44.0)
 const FEED_RADIUS := 7.0
 const STALL_SPOT := Vector3(8.5, 0.0, -53.0)
+## The middle of the Beard Forest, on the ground to one side of the mouth.
+const BEARD_CENTER := Vector3(-9.0, 0.0, -53.0)
 const SPAWN_SPOT := Vector3(1.5, 0.0, 5.0)
 
 ## Height of the giant at (x, z) for a giant of size s.
@@ -69,7 +71,13 @@ static func _ridge(p: Vector2, a: Vector2, b: Vector2, height_a: float, height_b
 ## Where soil patch number `index` sits, for a giant of size s.
 ## Patches 0-17 are the Spine Meadow (three rows of six).
 ## Patches 18-29 are the Heart Plains (two rows of six, closer to the shoulders).
+## Patches 30-37 are the Beard Forest (two rows of four, on the ground by the chin).
 static func tile_position(index: int, s: float) -> Vector3:
+	if index >= Balance.BEARD_START:
+		var beard_index := index - Balance.BEARD_START
+		var bx := (BEARD_CENTER.x - 4.5 + (beard_index % 4) * 3.0) * s
+		var bz := (BEARD_CENTER.z - 2.0 + (beard_index / 4) * 4.0) * s
+		return Vector3(bx, height(bx, bz, s) + 0.06, bz)
 	var column := index % 6
 	var row := index / 6
 	var x := -7.5 + column * 3.0

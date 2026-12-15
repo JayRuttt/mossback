@@ -27,7 +27,7 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | Shift (hold) | Run |
 | Space | Jump |
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
-| 1 2 3 | Choose which seed to plant |
+| 1 2 3 4 | Choose which seed to plant |
 | Q | Put down a storage chest, or pick up an empty one |
 | Esc | Pause and free the mouse |
 
@@ -43,6 +43,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   grow faster. Leave it hungry and its belly rumbles and plants slow down a little.
 - It likes a varied diet. Feed it two or three different foods within a couple of
   minutes and every meal gives more growth.
+- After the first growth the stall sells a Beard Comb. It opens the Beard Forest, a
+  second garden on the ground beside the mouth. It is always damp, moss grows twice
+  as fast there, and Beardberries grow nowhere else.
 - The stall sells storage chests. Press Q to put one down anywhere, then E to put
   food in or take it out. Handy for saving food until the giant craves it.
 - Sometimes it dreams of a food, shown in a thought bubble above its head. That food

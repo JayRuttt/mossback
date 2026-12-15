@@ -17,6 +17,7 @@ var hud: CanvasLayer
 
 var _stall: Node3D
 var _signpost: Node3D
+var _beard: Node3D
 var _cutscene_camera: Camera3D
 var _cutscene_running := false
 var _shake := 0.0
@@ -39,6 +40,7 @@ func _ready() -> void:
 
 	_build_stall()
 	_build_signpost()
+	_build_beard_forest()
 	_place_props()
 
 	player = PLAYER_SCRIPT.new()
@@ -346,6 +348,54 @@ func _build_stall() -> void:
 	notice.rotation_degrees.y = 180.0
 
 
+## The Beard Forest scenery: the giant's mossy beard spilling onto the ground, with
+## ferns and toadstools around the edge. Built at size 1 and scaled with the giant.
+func _build_beard_forest() -> void:
+	_beard = Node3D.new()
+	_beard.name = "BeardForest"
+	add_child(_beard)
+	var random := RandomNumberGenerator.new()
+	random.seed = 9
+	var center := GiantShape.BEARD_CENTER
+	var beard_light := Color(0.62, 0.72, 0.5)
+	var beard_dark := Color(0.4, 0.55, 0.36)
+	# Strands of beard running from the chin out to the forest floor.
+	for i in 7:
+		var t := i / 6.0
+		var spot := Vector3(-2.0, 0.0, -39.5).lerp(center + Vector3(0.0, 0.0, -1.0), t)
+		Build.sphere(_beard, 3.0 + 3.5 * t, beard_light.lerp(beard_dark, t),
+			spot + Vector3(0.0, 0.002 * i, 0.0), Vector3(1.0, 0.012, 1.0), 0.0, 12)
+	# A soft, shady floor under the patches.
+	Build.sphere(_beard, 9.5, beard_dark, center + Vector3(0.0, 0.03, 0.0), Vector3(1.0, 0.005, 0.7), 0.0, 16)
+	# Ferns and toadstools around the edge.
+	for i in 16:
+		var angle := TAU * i / 16.0
+		var spot := center + Vector3(cos(angle) * random.randf_range(8.5, 10.5), 0.0,
+			sin(angle) * random.randf_range(6.0, 7.5))
+		if i % 2 == 0:
+			var tall := random.randf_range(1.2, 2.6)
+			Build.cylinder(_beard, 0.12, 0.18, tall, Color(0.93, 0.9, 0.8), spot + Vector3(0.0, tall * 0.5, 0.0))
+			Build.sphere(_beard, tall * 0.45, Color(0.8, 0.4, 0.45), spot + Vector3(0.0, tall, 0.0),
+				Vector3(1.0, 0.5, 1.0), 0.0, 10)
+		else:
+			Build.sphere(_beard, random.randf_range(0.7, 1.2), beard_light.darkened(0.15),
+				spot + Vector3(0.0, 0.5, 0.0), Vector3(1.0, 1.3, 1.0), 0.0, 8)
+	# A sign from the tinyfolk
+	var wood := Color(0.62, 0.44, 0.28)
+	var post := Node3D.new()
+	post.position = center + Vector3(6.5, 0.0, 5.5)
+	post.rotation_degrees.y = 160.0
+	_beard.add_child(post)
+	Build.cylinder(post, 0.08, 0.1, 2.0, wood.darkened(0.2), Vector3(0.0, 1.0, 0.0))
+	Build.box(post, Vector3(2.6, 0.9, 0.1), wood.lightened(0.2), Vector3(0.0, 1.9, 0.0))
+	for facing in [0.0, 180.0]:
+		var text := Build.label(post, "THE BEARD FOREST\nAlways damp. Moss loves it.\nPlease do not tug.",
+			Vector3(0.0, 1.9, 0.06 if facing == 0.0 else -0.06), 30, Color(0.25, 0.18, 0.12), false)
+		text.pixel_size = 0.006
+		text.outline_size = 0
+		text.rotation_degrees.y = facing
+
+
 func _build_signpost() -> void:
 	_signpost = Node3D.new()
 	add_child(_signpost)
@@ -365,4 +415,5 @@ func _build_signpost() -> void:
 func _place_props() -> void:
 	_stall.position = GiantShape.STALL_SPOT * giant.size
 	_stall.rotation_degrees.y = 200.0
+	_beard.scale = Vector3.ONE * giant.size
 	_signpost.position = GiantShape.on_surface(Vector3(4.5, 0.0, -1.0), giant.size)
