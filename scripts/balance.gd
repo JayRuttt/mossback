@@ -70,6 +70,10 @@ const VARIETY_MEMORY := 150.0   # seconds a food stays "remembered"
 ## Growth multiplier for remembering 0, 1, 2, 3 (or more) different foods.
 const VARIETY_BONUS := [1.0, 1.0, 1.25, 1.5]
 
+## Storage chests: buy at the stall, press Q to put one down anywhere.
+const CHEST_CAPACITY := 40           # items one chest holds
+const CHEST_KEEP_CLEAR := 2.6        # metres a chest must be from a soil patch
+
 ## Cravings: now and then the giant mumbles about a food. Feeding it pays double.
 const CRAVING_BONUS := 2.0
 const CRAVING_LENGTH := 60.0
@@ -112,12 +116,17 @@ const UPGRADES := {
 		"name": "Tower Pack", "cost": 200, "min_stage": 2,
 		"desc": "Carry 20 things in a wobbly tower on your head.",
 	},
+	"chest": {
+		"name": "Storage Chest", "cost": 30, "min_stage": 0, "repeat": true,
+		"cost_growth": 2.0, "max": 4,
+		"desc": "Press Q to put it down anywhere. Holds 40 crops, so you can save food for a craving.",
+	},
 	"sprinkler": {
 		"name": "Dew Sprinklers", "cost": 600, "min_stage": 3,
 		"desc": "Every patch stays watered forever. No more watering by hand.",
 	},
 }
 const UPGRADE_ORDER := [
-	"watering_can", "glowcap_spores", "basket", "boots", "beetle",
+	"watering_can", "chest", "glowcap_spores", "basket", "boots", "beetle",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]

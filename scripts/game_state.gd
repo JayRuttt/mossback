@@ -33,6 +33,7 @@ var craving: String = ""           ## Plant id the giant is dreaming about, or "
 var craving_time_left: float = 0.0
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
+var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
 var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
 
 var _rumble_ready := true
@@ -115,6 +116,16 @@ func mood_name() -> String:
 		if contentment < entry[0]:
 			return entry[1]
 	return Balance.MOOD_NAMES[-1][1]
+
+## Chests bought but not put down yet.
+func chests_in_pocket() -> int:
+	return upgrade_count("chest") - chests.size()
+
+## Where a chest stands, for a giant of the given size. Chests are stored in
+## "size 1" space so they ride along when the giant grows.
+func chest_position(index: int, giant_size: float) -> Vector3:
+	var chest: Dictionary = chests[index]
+	return Vector3(chest["x"], chest["y"], chest["z"]) * giant_size
 
 ## How many different foods the giant has eaten recently.
 func variety_count() -> int:
@@ -213,6 +224,79 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 	tile_changed.emit(tile_index)
 	changed.emit()
 	return true
+
+
+## Puts a chest down at a spot in the world.
+func request_place_chest(actor_id: int, spot: Vector3, giant_size: float) -> bool:
+	if chests_in_pocket() <= 0:
+		return false
+	for i in unlocked_tile_count():
+		var tile_spot := GiantShape.tile_position(i, giant_size)
+		if Vector2(spot.x - tile_spot.x, spot.z - tile_spot.z).length() < Balance.CHEST_KEEP_CLEAR:
+			if actor_id == PLAYER_ID:
+				toast.emit("Too close to a soil patch. Step back a little.")
+				Sfx.play("error")
+			return false
+	var p := spot / giant_size
+	chests.append({"x": p.x, "y": p.y, "z": p.z, "items": []})
+	Sfx.play("plant")
+	changed.emit()
+	return true
+
+
+## Picks an empty chest back up so it can be put somewhere else.
+func request_pickup_chest(actor_id: int, chest_index: int) -> bool:
+	if chest_index < 0 or chest_index >= chests.size():
+		return false
+	if not chests[chest_index]["items"].is_empty():
+		if actor_id == PLAYER_ID:
+			toast.emit("Empty the chest before picking it up.")
+			Sfx.play("error")
+		return false
+	chests.remove_at(chest_index)
+	Sfx.play("harvest")
+	changed.emit()
+	return true
+
+
+## Moves what the actor carries into a chest, as much as fits.
+func request_store(actor_id: int, chest_index: int) -> int:
+	if chest_index < 0 or chest_index >= chests.size():
+		return 0
+	var bag := inventory(actor_id)
+	var items: Array = chests[chest_index]["items"]
+	var moved := 0
+	while not bag.is_empty() and items.size() < Balance.CHEST_CAPACITY:
+		items.append(bag.pop_back())
+		moved += 1
+	if moved > 0:
+		Sfx.play("plant")
+		changed.emit()
+	elif actor_id == PLAYER_ID:
+		toast.emit("The chest is full.")
+		Sfx.play("error")
+	return moved
+
+
+## Takes food out of a chest until the actor's hands are full.
+## Food the giant is craving comes out first.
+func request_take(actor_id: int, chest_index: int) -> int:
+	if chest_index < 0 or chest_index >= chests.size():
+		return 0
+	var bag := inventory(actor_id)
+	var items: Array = chests[chest_index]["items"]
+	var moved := 0
+	while not items.is_empty() and bag.size() < capacity(actor_id):
+		var pick := items.rfind(craving) if craving != "" else -1
+		if pick < 0:
+			pick = items.size() - 1
+		bag.append(items[pick])
+		items.remove_at(pick)
+		moved += 1
+	if moved > 0:
+		Sfx.play("harvest")
+		changed.emit()
+	return moved
 
 
 ## Feeds everything the actor carries to the giant. Returns the growth gained.
@@ -365,6 +449,7 @@ func _new_game_data() -> void:
 	craving_time_left = 0.0
 	contentment = Balance.MOOD_START
 	recent_foods = {}
+	chests = []
 	_rumble_ready = true
 	_next_craving_in = 90.0
 	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
@@ -384,6 +469,7 @@ func save_game() -> void:
 		"stats": stats,
 		"contentment": contentment,
 		"recent_foods": recent_foods,
+		"chests": chests,
 		"carried": inventory(PLAYER_ID),
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -425,6 +511,13 @@ func load_game() -> void:
 			"water": float(saved.get("water", 0.0)),
 			"fertility": float(saved.get("fertility", 0.0)),
 		}
+	for saved_chest in data.get("chests", []):
+		var kept: Array = []
+		for plant_id in saved_chest.get("items", []):
+			if Balance.PLANTS.has(plant_id):
+				kept.append(str(plant_id))
+		chests.append({"x": float(saved_chest.get("x", 0.0)), "y": float(saved_chest.get("y", 0.0)),
+			"z": float(saved_chest.get("z", 0.0)), "items": kept})
 	var bag := inventory(PLAYER_ID)
 	for plant_id in data.get("carried", []):
 		if Balance.PLANTS.has(plant_id):
@@ -457,6 +550,7 @@ func _setup_controls() -> void:
 	_add_keys("seed_1", [KEY_1])
 	_add_keys("seed_2", [KEY_2])
 	_add_keys("seed_3", [KEY_3])
+	_add_keys("place", [KEY_Q])
 	_add_keys("menu", [KEY_ESCAPE])
 
 

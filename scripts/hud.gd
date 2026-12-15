@@ -24,6 +24,7 @@ var _hint_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _seed_labels: Array = []
+var _chest_hint: Label
 var _toast_box: VBoxContainer
 var _shop: PanelContainer
 var _shop_sell_button: Button
@@ -118,6 +119,9 @@ func _process(delta: float) -> void:
 		else:
 			label.text = "%d  %s" % [i + 1, Balance.PLANTS[plant_id]["name"]]
 			label.modulate = GOLD if player.selected_seed == plant_id else Color.WHITE
+
+	_chest_hint.visible = Game.chests_in_pocket() > 0
+	_chest_hint.text = "Q  Place chest (%d)" % Game.chests_in_pocket()
 
 	# Walk away from the stall and the shop closes itself.
 	if _shop.visible and player.global_position.distance_to(player.main.stall_position()) > 8.0:
@@ -409,6 +413,8 @@ func _build_seed_bar() -> void:
 		var label := _make_label("", 18, CREAM)
 		row.add_child(label)
 		_seed_labels.append(label)
+	_chest_hint = _make_label("", 18, GOLD)
+	row.add_child(_chest_hint)
 
 
 func _build_toasts() -> void:
@@ -528,4 +534,5 @@ func _controls_text() -> String:
 	return ("Move: W A S D          Look: mouse          Zoom: mouse wheel\n"
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
+		+ "Place or pick up a chest: Q\n"
 		+ "Choose seed: 1 2 3     Pause / free the mouse: Esc")

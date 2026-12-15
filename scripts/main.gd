@@ -6,6 +6,7 @@ const GIANT_SCRIPT := preload("res://scripts/giant.gd")
 const GARDEN_SCRIPT := preload("res://scripts/garden.gd")
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 const BEETLES_SCRIPT := preload("res://scripts/beetles.gd")
+const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
 var giant: Node3D
@@ -47,6 +48,11 @@ func _ready() -> void:
 	player.main = self
 	add_child(player)
 	place_player_at_start()
+
+	var chests: Node3D = CHESTS_SCRIPT.new()
+	chests.name = "Chests"
+	chests.giant = giant
+	add_child(chests)
 
 	beetles = BEETLES_SCRIPT.new()
 	beetles.name = "Beetles"
