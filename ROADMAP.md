@@ -55,8 +55,8 @@ main thing the player collects, and the number grows with every milestone:
 | Milestone 1 (now) | 4 | Moss Puff, Glowcap, Honeybell, Beardberry |
 | Milestone 2 | 8 | Four helper crops, built for automation |
 | Milestone 3 | 12 | Four kitchen crops, grown to be cooked |
-| Milestone 4 | 20 | The Belly Wetland's crops and more ingredients |
-| Milestone 6 | 30 or more | Rare plants from the Seed Bank |
+| Milestone 4 | 16 | The Belly Wetland's crops and more ingredients |
+| Milestone 6 | 20 | Rare plants from the Seed Bank |
 
 **Why automation and plants go together.** Helpers take over the easy plants, which
 frees your hands for new ones that need more care. Each batch of plants should give the
@@ -76,8 +76,9 @@ player a new kind of decision, not just a bigger number. The kinds we plan to us
 **Plants become ingredients.** From Milestone 3 the kitchen turns plants into dishes, so
 every new plant also adds new recipes. For comparison: the games that inspired Mossback
 have one resource and many tools and machines, and Rusty's Retirement, which mixes many
-crops with automation, has 42 crops. We aim for 30 or more plants and a ladder of
-helpers, cooks and conveyors.
+crops with automation, has 42 crops. We aim for about 20 plants, because
+dishes multiply them: 20 ingredients are enough for dozens of recipes. The rest of the
+depth comes from a ladder of helpers, cooks and conveyors.
 
 Every new plant still follows the rules for designing a new plant above.
 
@@ -170,7 +171,7 @@ kitchen grows into several kitchens run by different cooks.
 | 4.3 | Cook types | Different cooks with their own dishes: a baker for dry crops, a stew-maker for wet ones, a pickler whose food keeps for later cravings. |
 | 4.4 | Feasts | Big dishes made from other dishes, so one kitchen feeds another. |
 | 4.5 | More helpers | Two more kinds of helper, so there is a ladder to climb: for example snails that carry heavy loads and moths that work at night. |
-| 4.6 | More crops | Eight more plants, including the Belly Wetland's own. |
+| 4.6 | More crops | Four more plants, including the Belly Wetland's own. |
 
 **Finish line:** a new player reaches the roll in about two hours and wants to keep going.
 
@@ -199,7 +200,7 @@ friend.
 | 6.1 | The wake | Fill the final stage and the giant stands up and walks away. |
 | 6.2 | Seed Bank | Permanent upgrades you keep between runs. |
 | 6.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
-| 6.4 | Late crops | Ten or more rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
+| 6.4 | Late crops | Four rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
 
 **Finish line:** Jay finishes a full run (target 8 to 12 hours) and starts a second.
 
