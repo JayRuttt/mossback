@@ -4,6 +4,8 @@ class_name Balance
 
 ## The three plants. grow_time is in seconds, growth is how much the giant grows
 ## per item eaten, sell is how many coins the tinyfolk pay per item.
+## Adding a plant? Read "Rules for designing a new plant" in ROADMAP.md first:
+## it should take 20+ seconds to grow so the giant's mood buff is worth chasing.
 const PLANTS := {
 	"moss": {
 		"name": "Moss Puff", "grow_time": 8.0, "growth": 1.0, "sell": 2,

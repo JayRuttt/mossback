@@ -27,6 +27,23 @@ says **what** the game is. This file says **what order** we build it in.
 - Old saves must still load, or the PR says clearly that the save resets.
 - Each script keeps its plain-English note at the top.
 
+### Rules for designing a new plant
+
+The giant's mood changes how fast plants grow (x0.75 grumpy, x1.5 blissful). That buff
+only feels worth chasing if the player can notice it, so every new plant is checked
+against it before it goes in:
+
+- **Slow enough to feel the buff.** A new plant takes at least 20 seconds to grow at
+  normal speed. On a quick plant like moss (8 seconds) the mood only saves a couple of
+  seconds, which nobody notices. On a 40-second plant it is the difference between
+  about 53 seconds grumpy and 27 seconds blissful.
+- **Better plants are slower.** Each new tier takes longer and is worth more, so the
+  mood matters more the further you get.
+- **Do the sums in the PR.** Any PR that adds a plant lists its grow time when grumpy,
+  normal and blissful, and its growth per minute, next to the plants that already exist.
+- **No plant should beat the buff.** If a new plant is so strong that mood stops
+  mattering, its numbers are wrong.
+
 ### What "done" means for a feature
 
 - It works in a real play session, not just in theory.
