@@ -40,6 +40,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - Each time the growth bar fills, the giant stirs, gets bigger, and opens more soil.
 - The giant has a mood. Feeding it cheers it up, and a happy giant makes every plant
   grow faster. Leave it hungry and its belly rumbles and plants slow down a little.
+- It likes a varied diet. Feed it two or three different foods within a couple of
+  minutes and every meal gives more growth.
 - Sometimes it mumbles about a food in its sleep. Feeding it that food pays double.
 - The prototype ends at the third growth ("the first stir"), about 30 to 45 minutes in.
   You can keep gardening after that.

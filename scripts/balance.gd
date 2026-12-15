@@ -64,6 +64,12 @@ const MOOD_RUMBLE_BELOW := 0.3       # the belly rumbles when mood drops under t
 ## Names for the mood. Each one covers the moods up to the number beside it.
 const MOOD_NAMES := [[0.3, "Grumpy"], [0.55, "Peckish"], [0.8, "Content"], [1.01, "Blissful"]]
 
+## Variety: the giant remembers each kind of food for a while after eating it.
+## The more different foods it remembers at once, the more growth every meal gives.
+const VARIETY_MEMORY := 150.0   # seconds a food stays "remembered"
+## Growth multiplier for remembering 0, 1, 2, 3 (or more) different foods.
+const VARIETY_BONUS := [1.0, 1.0, 1.25, 1.5]
+
 ## Cravings: now and then the giant mumbles about a food. Feeding it pays double.
 const CRAVING_BONUS := 2.0
 const CRAVING_LENGTH := 60.0

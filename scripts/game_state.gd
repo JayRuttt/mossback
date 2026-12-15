@@ -33,6 +33,8 @@ var craving: String = ""           ## Plant id the giant is dreaming about, or "
 var craving_time_left: float = 0.0
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
+var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
+
 var _rumble_ready := true
 var _next_craving_in: float = 90.0
 var _tick_timer: float = 0.0
@@ -53,6 +55,7 @@ func _process(delta: float) -> void:
 		_tick_timer = 0.0
 	_tick_craving(delta)
 	_tick_mood(delta)
+	_tick_variety(delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
 		_save_timer = 0.0
@@ -113,6 +116,15 @@ func mood_name() -> String:
 			return entry[1]
 	return Balance.MOOD_NAMES[-1][1]
 
+## How many different foods the giant has eaten recently.
+func variety_count() -> int:
+	return recent_foods.size()
+
+## The growth multiplier for a varied diet.
+func variety_bonus() -> float:
+	var index := mini(variety_count(), Balance.VARIETY_BONUS.size() - 1)
+	return Balance.VARIETY_BONUS[index]
+
 func inventory(actor_id: int) -> Array:
 	if not inventories.has(actor_id):
 		inventories[actor_id] = []
@@ -138,7 +150,7 @@ func growth_value(items: Array) -> float:
 		if plant_id == craving:
 			value *= Balance.CRAVING_BONUS
 		total += value
-	return total
+	return total * variety_bonus()
 
 func sell_value(items: Array) -> int:
 	var total := 0
@@ -209,6 +221,12 @@ func request_feed(actor_id: int) -> float:
 	if bag.is_empty():
 		return 0.0
 	var items := bag.duplicate()
+	# This meal counts toward variety straight away.
+	var bonus_before := variety_bonus()
+	for plant_id in items:
+		recent_foods[plant_id] = Balance.VARIETY_MEMORY
+	if variety_bonus() > bonus_before:
+		toast.emit("A varied diet! +%d%% growth while it lasts." % int(round((variety_bonus() - 1.0) * 100.0)))
 	var gained := growth_value(items)
 	bag.clear()
 	growth += gained
@@ -324,6 +342,13 @@ func _tick_mood(delta: float) -> void:
 		_rumble_ready = true
 
 
+func _tick_variety(delta: float) -> void:
+	for plant_id in recent_foods.keys():
+		recent_foods[plant_id] -= delta
+		if recent_foods[plant_id] <= 0.0:
+			recent_foods.erase(plant_id)
+
+
 func _tile_ok(index: int) -> bool:
 	return index >= 0 and index < unlocked_tile_count()
 
@@ -339,6 +364,7 @@ func _new_game_data() -> void:
 	craving = ""
 	craving_time_left = 0.0
 	contentment = Balance.MOOD_START
+	recent_foods = {}
 	_rumble_ready = true
 	_next_craving_in = 90.0
 	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
@@ -357,6 +383,7 @@ func save_game() -> void:
 		"tiles": tiles,
 		"stats": stats,
 		"contentment": contentment,
+		"recent_foods": recent_foods,
 		"carried": inventory(PLAYER_ID),
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -377,6 +404,9 @@ func load_game() -> void:
 	growth = float(data.get("growth", 0.0))
 	contentment = clampf(float(data.get("contentment", Balance.MOOD_START)), 0.0, 1.0)
 	_rumble_ready = contentment >= Balance.MOOD_RUMBLE_BELOW
+	for plant_id in data.get("recent_foods", {}):
+		if Balance.PLANTS.has(plant_id):
+			recent_foods[plant_id] = float(data["recent_foods"][plant_id])
 	stage = clampi(int(data.get("stage", 0)), 0, Balance.STAGE_GOALS.size())
 	for id in data.get("upgrades", {}):
 		if Balance.UPGRADES.has(id):
