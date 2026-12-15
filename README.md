@@ -29,6 +29,7 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
 | 1 2 3 4 | Choose which seed to plant |
 | Q | Put down a storage chest, or pick up an empty one |
+| R | Change the job of the beetle you are standing next to |
 | Esc | Pause and free the mouse |
 
 ## What there is to do
@@ -38,6 +39,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   the top of its head and jump off its nose.
 - Feed the giant to fill the growth bar, or sell food at the tinyfolk stall for coins.
 - Coins buy a watering can, new crops, bigger baskets and beetle helpers in tiny hats.
+- Every beetle has a job. Walk up to one and press R to switch it between Picker
+  (picks and replants, filling a chest on the back if there is one), Hauler (carries
+  food from chests to the mouth) and Waterer (waters dry plants).
 - Each time the growth bar fills, the giant stirs, gets bigger, and opens more soil.
 - The giant has a mood. Feeding it cheers it up, and a happy giant makes every plant
   grow faster. Leave it hungry and its belly rumbles and plants slow down a little.

@@ -17,6 +17,7 @@ signal craving_changed
 signal craving_met                 ## Enough of the craved food was fed in time.
 signal craving_missed              ## The craving ended without being met.
 signal belly_rumbled               ## The giant is getting grumpy.
+signal beetle_job_changed(beetle_index: int)
 signal sneezed(actor_id: int)      ## The giant sneezed and sent this actor flying to the garden.
 signal hiccuped(loosened: int)     ## The giant hiccuped and shook this many ripe plants loose.
 signal game_reset
@@ -40,6 +41,7 @@ var craving_streak: int = 0         ## Cravings met in a row.
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
+var beetle_jobs: Array = []         ## One job id per beetle (see Balance.BEETLE_JOBS). Missing means "pick".
 var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
 
 var _rumble_ready := true
@@ -168,6 +170,13 @@ func chest_position(index: int, giant_size: float) -> Vector3:
 	var chest: Dictionary = chests[index]
 	return Vector3(chest["x"], chest["y"], chest["z"]) * giant_size
 
+## The job of the beetle with this number (0 is the first beetle you bought).
+func beetle_job(beetle_index: int) -> String:
+	if beetle_index < beetle_jobs.size() and Balance.BEETLE_JOBS.has(beetle_jobs[beetle_index]):
+		return beetle_jobs[beetle_index]
+	return "pick"
+
+
 ## How many different foods the giant has eaten recently.
 func variety_count() -> int:
 	return recent_foods.size()
@@ -240,8 +249,10 @@ func request_plant(actor_id: int, tile_index: int, plant_id: String) -> bool:
 
 
 func request_water(actor_id: int, tile_index: int) -> bool:
-	if not _tile_ok(tile_index) or not has_upgrade("watering_can"):
+	if not _tile_ok(tile_index):
 		return false
+	if actor_id == PLAYER_ID and not has_upgrade("watering_can"):
+		return false   # beetles bring their own tiny can
 	tiles[tile_index]["water"] = Balance.WATER_TIME
 	if actor_id == PLAYER_ID:
 		Sfx.play("water")
@@ -275,6 +286,28 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 	if actor_id == PLAYER_ID:
 		Sfx.play("harvest")
 	tile_changed.emit(tile_index)
+	changed.emit()
+	return true
+
+
+## Gives a beetle a new job. Pass "" to move it on to the next job in the list.
+func request_set_beetle_job(actor_id: int, beetle_index: int, job: String = "") -> bool:
+	if beetle_index < 0 or beetle_index >= upgrade_count("beetle"):
+		return false
+	if job == "":
+		var order: Array = Balance.BEETLE_JOB_ORDER
+		job = order[(order.find(beetle_job(beetle_index)) + 1) % order.size()]
+	if not Balance.BEETLE_JOBS.has(job):
+		return false
+	while beetle_jobs.size() <= beetle_index:
+		beetle_jobs.append("pick")
+	beetle_jobs[beetle_index] = job
+	if actor_id == PLAYER_ID:
+		var info: Dictionary = Balance.BEETLE_JOBS[job]
+		toast.emit("%s is now a %s: %s." % [
+			Balance.BEETLE_NAMES[beetle_index % Balance.BEETLE_NAMES.size()], info["name"], info["desc"]])
+		Sfx.play("click")
+	beetle_job_changed.emit(beetle_index)
 	changed.emit()
 	return true
 
@@ -570,6 +603,7 @@ func _new_game_data() -> void:
 	craving_streak = 0
 	contentment = Balance.MOOD_START
 	recent_foods = {}
+	beetle_jobs = []
 	chests = []
 	_rumble_ready = true
 	_next_craving_in = 90.0
@@ -593,6 +627,7 @@ func save_game() -> void:
 		"contentment": contentment,
 		"recent_foods": recent_foods,
 		"chests": chests,
+		"beetle_jobs": beetle_jobs,
 		"craving_streak": craving_streak,
 		"carried": inventory(PLAYER_ID),
 	}
@@ -636,6 +671,8 @@ func load_game() -> void:
 			"fertility": float(saved.get("fertility", 0.0)),
 			"loose": 0.0,
 		}
+	for job in data.get("beetle_jobs", []):
+		beetle_jobs.append(str(job) if Balance.BEETLE_JOBS.has(str(job)) else "pick")
 	craving_streak = clampi(int(data.get("craving_streak", 0)), 0, Balance.CRAVING_STREAK_CAP)
 	for saved_chest in data.get("chests", []):
 		var kept: Array = []
@@ -678,6 +715,7 @@ func _setup_controls() -> void:
 	_add_keys("seed_3", [KEY_3])
 	_add_keys("seed_4", [KEY_4])
 	_add_keys("place", [KEY_Q])
+	_add_keys("beetle_job", [KEY_R])
 	_add_keys("menu", [KEY_ESCAPE])
 
 

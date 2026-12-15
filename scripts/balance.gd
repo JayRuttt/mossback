@@ -125,7 +125,7 @@ const UPGRADES := {
 	"beetle": {
 		"name": "Beetle Helper", "cost": 60, "min_stage": 2, "repeat": true,
 		"cost_growth": 2.0, "max": 6,
-		"desc": "A beetle in a tiny hat. Picks ripe plants, replants them and feeds the giant.",
+		"desc": "A beetle in a tiny hat. Starts as a Picker. Walk up and press R to make it a Hauler or Waterer.",
 	},
 	"trowel": {
 		"name": "Shiny Trowel", "cost": 120, "min_stage": 2,
@@ -172,3 +172,16 @@ const SNEEZE_WINDUP := 1.1       # seconds of "ah... ah..." before the CHOO
 const SNEEZE_FLIGHT := 2.4       # seconds in the air
 const SNEEZE_ARC := 26.0         # how high the flight goes (for a size-1 giant)
 const SNEEZE_COOLDOWN := 10.0    # seconds before the nose can be tickled again
+
+
+# -------------------------------------------------------------- beetle jobs --
+## Each beetle has one job. Walk up to a beetle and press R to change it.
+const BEETLE_JOBS := {
+	"pick": {"name": "Picker", "desc": "picks ripe plants and replants them, filling a chest on the back if there is one"},
+	"haul": {"name": "Hauler", "desc": "carries food from your chests to the mouth"},
+	"water": {"name": "Waterer", "desc": "waters growing plants that have gone dry"},
+}
+const BEETLE_JOB_ORDER := ["pick", "haul", "water"]
+const BEETLE_NAMES := ["Bertie", "Mo", "Pip", "Dot", "Gus", "Nell"]
+const BEETLE_WATER_BELOW := 5.0   # waterers top up a patch with fewer seconds of water than this
+const BEETLE_TALK_REACH := 4.0    # how close you need to be to give a beetle orders
