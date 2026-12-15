@@ -76,7 +76,14 @@ const CHEST_KEEP_CLEAR := 2.6        # metres a chest must be from a soil patch
 
 ## Cravings: now and then the giant mumbles about a food. Feeding it pays double.
 const CRAVING_BONUS := 2.0
-const CRAVING_LENGTH := 60.0
+const CRAVING_LENGTH := 90.0
+## Feed this many of the craved food before the craving ends to "meet" it.
+const CRAVING_NEED := 3
+## Each craving met in a row adds this much to the craving bonus, up to the cap.
+## Miss one and the streak starts again. With a streak of 4, cravings pay x3.
+const CRAVING_STREAK_STEP := 0.25
+const CRAVING_STREAK_CAP := 8
+const MOOD_FOR_MEETING_CRAVING := 0.15   # extra mood when a craving is met
 const CRAVING_GAP_MIN := 70.0
 const CRAVING_GAP_MAX := 130.0
 

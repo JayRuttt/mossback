@@ -73,6 +73,8 @@ func _ready() -> void:
 	Game.fed.connect(_on_fed)
 	Game.stage_changed.connect(_on_stage_changed)
 	Game.craving_changed.connect(_on_craving_changed)
+	Game.craving_met.connect(_on_craving_met)
+	Game.craving_missed.connect(_on_craving_missed)
 	Game.belly_rumbled.connect(_on_belly_rumbled)
 	Game.game_reset.connect(_on_game_reset)
 
@@ -140,8 +142,17 @@ func _on_fed(actor_id: int, items: Array, _growth_gained: float) -> void:
 
 
 func _on_craving_changed() -> void:
+	giant.show_craving(Game.craving)
 	if Game.craving != "":
 		giant.sleep_talk("...mmm... %s..." % Balance.PLANTS[Game.craving]["word"], 7.0)
+
+
+func _on_craving_met() -> void:
+	giant.sleep_talk("...mmm... lovely...", 5.0)
+
+
+func _on_craving_missed() -> void:
+	giant.sleep_talk("...never mind...", 4.0)
 
 
 func _on_belly_rumbled() -> void:

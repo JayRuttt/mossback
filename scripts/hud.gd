@@ -94,8 +94,15 @@ func _process(delta: float) -> void:
 			_variety_label.modulate = Color(1.0, 1.0, 1.0, 0.7)
 	if Game.craving != "":
 		_craving_label.visible = true
-		_craving_label.text = "Dreaming of %s: double growth! (%ds)" % [
-			Balance.PLANTS[Game.craving]["name"], int(Game.craving_time_left)]
+		var progress := "met!" if Game.is_craving_met() else "%d / %d fed" % [
+			Game.craving_fed, Balance.CRAVING_NEED]
+		_craving_label.text = "Dreaming of %s: x%.2f growth, %s (%ds)" % [
+			Balance.PLANTS[Game.craving]["name"], Game.craving_bonus(), progress,
+			int(Game.craving_time_left)]
+	elif Game.craving_streak > 0:
+		_craving_label.visible = true
+		_craving_label.text = "Craving streak: %d (next craving pays x%.2f)" % [
+			Game.craving_streak, Game.craving_bonus()]
 	else:
 		_craving_label.visible = false
 
