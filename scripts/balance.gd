@@ -4,6 +4,8 @@ class_name Balance
 
 ## The three plants. grow_time is in seconds, growth is how much the giant grows
 ## per item eaten, sell is how many coins the tinyfolk pay per item.
+## Adding a plant? Read "Rules for designing a new plant" in ROADMAP.md first:
+## it should take 20+ seconds to grow so the giant's mood buff is worth chasing.
 const PLANTS := {
 	"moss": {
 		"name": "Moss Puff", "grow_time": 8.0, "growth": 1.0, "sell": 2,
@@ -48,6 +50,19 @@ const CARRY_BEETLE := 4
 const SNORE_VOLUME_DB := -16.0
 const SNORE_GAP_MIN := 9.0    # seconds between snores
 const SNORE_GAP_MAX := 15.0
+
+## Contentment: the giant's mood, from 0.0 (grumpy) to 1.0 (blissful).
+## A happy giant makes every plant grow faster. A grumpy one slows them down a little.
+## Nothing bad ever happens at zero. It is a bonus to chase, not a punishment.
+const MOOD_START := 0.5
+const MOOD_PER_ITEM := 0.02          # mood gained per item fed
+const MOOD_PER_CRAVED_ITEM := 0.06   # mood gained per item it was dreaming of
+const MOOD_LOSS_PER_MINUTE := 0.08   # how fast the mood drifts down
+const MOOD_SPEED_AT_WORST := 0.75    # plant growth speed when mood is 0
+const MOOD_SPEED_AT_BEST := 1.5      # plant growth speed when mood is 1
+const MOOD_RUMBLE_BELOW := 0.3       # the belly rumbles when mood drops under this
+## Names for the mood. Each one covers the moods up to the number beside it.
+const MOOD_NAMES := [[0.3, "Grumpy"], [0.55, "Peckish"], [0.8, "Content"], [1.01, "Blissful"]]
 
 ## Cravings: now and then the giant mumbles about a food. Feeding it pays double.
 const CRAVING_BONUS := 2.0

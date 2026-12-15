@@ -25,6 +25,9 @@ var _eyelid_left: MeshInstance3D
 var _eyelid_right: MeshInstance3D
 var _eyeball: Node3D
 var _talk: Label3D
+var _brows: Array = []
+var _cheeks: Array = []
+var _mood_shown := 0.5
 var _snore_player: AudioStreamPlayer3D
 var _noise := FastNoiseLite.new()
 
@@ -95,6 +98,16 @@ func sleep_talk(text: String, seconds: float = 5.0) -> void:
 	Sfx.play("mumble", -4.0, 0.2)
 
 
+## A hungry grumble: the head shudders and the giant mutters.
+func belly_rumble() -> void:
+	Sfx.play("rumble", -10.0, 0.05)
+	sleep_talk("...hungry...", 5.0)
+	var tween := create_tween()
+	tween.tween_property(self, "_stir", 0.35, 0.3)
+	tween.tween_interval(0.9)
+	tween.tween_property(self, "_stir", 0.0, 0.4)
+
+
 ## Used by the growth cutscene: the head lifts, shakes, and one eye peeks open.
 func stir(seconds: float) -> void:
 	var tween := create_tween()
@@ -131,6 +144,15 @@ func _process(delta: float) -> void:
 		target = 0.12 + 0.08 * breath   # slack-jawed snoozing
 	_mouth_open = lerpf(_mouth_open, target, minf(1.0, delta * 12.0))
 	_jaw.position.y = 1.45 - 1.0 * _mouth_open
+
+	# Mood: happy cheeks glow big and rosy, a grumpy giant frowns.
+	_mood_shown = lerpf(_mood_shown, Game.contentment, minf(1.0, delta * 2.0))
+	for i in _brows.size():
+		var side := -1.0 if i == 0 else 1.0
+		var frown := lerpf(-16.0, 12.0, _mood_shown)   # degrees: negative tilts inward
+		_brows[i].rotation_degrees.z = frown * side
+		_brows[i].position.y = lerpf(8.5, 9.1, _mood_shown)
+		_cheeks[i].scale = Vector3(1.0, 0.7, 0.3) * lerpf(0.5, 1.25, _mood_shown)
 
 	# Snoring: a Z drifts up from the nose every few seconds.
 	_snore_timer -= delta
@@ -294,12 +316,14 @@ func _make_head() -> void:
 	for side in [-1.0, 1.0]:
 		var brow := Build.sphere(_head, 1.0, MOSS, Vector3(3.3 * side, 8.9, -6.35), Vector3(1.9, 0.5, 0.7))
 		brow.rotation_degrees = Vector3(0.0, -26.0 * side, 8.0 * side)
+		_brows.append(brow)
 		# Ears
 		Build.sphere(_head, 1.9, skin.darkened(0.08), Vector3(7.9 * side, 5.2, 0.5), Vector3(0.45, 1.0, 0.9))
 		# Rosy cheeks
 		var cheek := Build.sphere(_head, 1.3, Color(0.86, 0.56, 0.52), Vector3(5.0 * side, 3.6, -5.95),
 			Vector3(1.0, 0.7, 0.3))
 		cheek.rotation_degrees.y = -38.0 * side
+		_cheeks.append(cheek)
 	# Closed eyes: two dark sleepy lines.
 	_eyelid_left = Build.box(_head, Vector3(2.4, 0.28, 0.4), dark, Vector3(-3.3, 7.5, -6.78))
 	_eyelid_left.rotation_degrees = Vector3(0.0, 26.0, 6.0)

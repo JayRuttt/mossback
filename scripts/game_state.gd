@@ -14,6 +14,7 @@ signal stage_changed(new_stage: int)
 signal fed(actor_id: int, items: Array, growth_gained: float)
 signal toast(text: String)         ## A short message for the player.
 signal craving_changed
+signal belly_rumbled               ## The giant is getting grumpy.
 signal game_reset
 
 const SAVE_PATH := "user://mossback_save.json"
@@ -30,7 +31,9 @@ var inventories: Dictionary = {}   ## actor id -> Array of plant ids being carri
 var stats: Dictionary = {}
 var craving: String = ""           ## Plant id the giant is dreaming about, or "".
 var craving_time_left: float = 0.0
+var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
+var _rumble_ready := true
 var _next_craving_in: float = 90.0
 var _tick_timer: float = 0.0
 var _save_timer: float = 0.0
@@ -49,6 +52,7 @@ func _process(delta: float) -> void:
 		_tick_garden(_tick_timer)
 		_tick_timer = 0.0
 	_tick_craving(delta)
+	_tick_mood(delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
 		_save_timer = 0.0
@@ -98,6 +102,16 @@ func can_buy_more(id: String) -> bool:
 func is_seed_unlocked(plant_id: String) -> bool:
 	var needed: String = Balance.PLANTS[plant_id]["unlock"]
 	return needed == "" or has_upgrade(needed)
+
+## How much faster (or slower) plants grow because of the giant's mood.
+func mood_speed() -> float:
+	return lerpf(Balance.MOOD_SPEED_AT_WORST, Balance.MOOD_SPEED_AT_BEST, contentment)
+
+func mood_name() -> String:
+	for entry in Balance.MOOD_NAMES:
+		if contentment < entry[0]:
+			return entry[1]
+	return Balance.MOOD_NAMES[-1][1]
 
 func inventory(actor_id: int) -> Array:
 	if not inventories.has(actor_id):
@@ -198,6 +212,12 @@ func request_feed(actor_id: int) -> float:
 	var gained := growth_value(items)
 	bag.clear()
 	growth += gained
+	for plant_id in items:
+		if plant_id == craving:
+			contentment += Balance.MOOD_PER_CRAVED_ITEM
+		else:
+			contentment += Balance.MOOD_PER_ITEM
+	contentment = minf(1.0, contentment)
 	stats["fed"] += items.size()
 	fed.emit(actor_id, items, gained)
 	if craving != "" and items.has(craving):
@@ -262,6 +282,7 @@ func _tick_garden(delta: float) -> void:
 		if tile["water"] > 0.0:
 			speed *= Balance.WATER_SPEED
 		speed *= 1.0 + Balance.FERTILITY_SPEED_BONUS * tile["fertility"]
+		speed *= mood_speed()
 		if i >= Balance.HEART_PLAINS_START:
 			speed *= Balance.HEART_PLAINS_SPEED
 		tile["progress"] = minf(1.0, tile["progress"] + speed * delta)
@@ -290,6 +311,19 @@ func _tick_craving(delta: float) -> void:
 		craving_changed.emit()
 
 
+func _tick_mood(delta: float) -> void:
+	if stats["fed"] == 0:
+		return  # The mood only starts drifting once the giant has had a first taste.
+	contentment = maxf(0.0, contentment - Balance.MOOD_LOSS_PER_MINUTE / 60.0 * delta)
+	# One warning rumble each time the mood sinks low. It re-arms once the giant cheers up.
+	if contentment < Balance.MOOD_RUMBLE_BELOW and _rumble_ready:
+		_rumble_ready = false
+		belly_rumbled.emit()
+		toast.emit("The giant's belly rumbles. It is getting grumpy, and plants grow slower.")
+	elif contentment > Balance.MOOD_RUMBLE_BELOW + 0.1:
+		_rumble_ready = true
+
+
 func _tile_ok(index: int) -> bool:
 	return index >= 0 and index < unlocked_tile_count()
 
@@ -304,6 +338,8 @@ func _new_game_data() -> void:
 	inventories = {}
 	craving = ""
 	craving_time_left = 0.0
+	contentment = Balance.MOOD_START
+	_rumble_ready = true
 	_next_craving_in = 90.0
 	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
 	tiles = []
@@ -320,6 +356,7 @@ func save_game() -> void:
 		"upgrades": upgrades,
 		"tiles": tiles,
 		"stats": stats,
+		"contentment": contentment,
 		"carried": inventory(PLAYER_ID),
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -338,6 +375,8 @@ func load_game() -> void:
 		return
 	coins = int(data.get("coins", 0))
 	growth = float(data.get("growth", 0.0))
+	contentment = clampf(float(data.get("contentment", Balance.MOOD_START)), 0.0, 1.0)
+	_rumble_ready = contentment >= Balance.MOOD_RUMBLE_BELOW
 	stage = clampi(int(data.get("stage", 0)), 0, Balance.STAGE_GOALS.size())
 	for id in data.get("upgrades", {}):
 		if Balance.UPGRADES.has(id):

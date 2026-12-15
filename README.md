@@ -38,6 +38,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - Feed the giant to fill the growth bar, or sell food at the tinyfolk stall for coins.
 - Coins buy a watering can, new crops, bigger baskets and beetle helpers in tiny hats.
 - Each time the growth bar fills, the giant stirs, gets bigger, and opens more soil.
+- The giant has a mood. Feeding it cheers it up, and a happy giant makes every plant
+  grow faster. Leave it hungry and its belly rumbles and plants slow down a little.
 - Sometimes it mumbles about a food in its sleep. Feeding it that food pays double.
 - The prototype ends at the third growth ("the first stir"), about 30 to 45 minutes in.
   You can keep gardening after that.
