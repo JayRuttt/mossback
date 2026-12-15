@@ -28,6 +28,8 @@ var _talk: Label3D
 var _brows: Array = []
 var _cheeks: Array = []
 var _mood_shown := 0.5
+var _dream: Node3D          # the thought bubble that shows what it is craving
+var _dream_food: Node3D
 var _snore_player: AudioStreamPlayer3D
 var _noise := FastNoiseLite.new()
 
@@ -108,6 +110,20 @@ func belly_rumble() -> void:
 	tween.tween_property(self, "_stir", 0.0, 0.4)
 
 
+## Shows a thought bubble above the head with the food it is dreaming of.
+## It is big enough to read from the garden on its back. Pass "" to hide it.
+func show_craving(plant_id: String) -> void:
+	if _dream_food:
+		_dream_food.queue_free()
+		_dream_food = null
+	_dream.visible = plant_id != ""
+	if plant_id != "":
+		_dream_food = PlantVisuals.make_item(plant_id)
+		_dream_food.scale = Vector3.ONE * 7.0
+		_dream_food.position = Vector3(0.0, 17.0, 0.0)
+		_dream.add_child(_dream_food)
+
+
 ## Used by the growth cutscene: the head lifts, shakes, and one eye peeks open.
 func stir(seconds: float) -> void:
 	var tween := create_tween()
@@ -153,6 +169,11 @@ func _process(delta: float) -> void:
 		_brows[i].rotation_degrees.z = frown * side
 		_brows[i].position.y = lerpf(8.5, 9.1, _mood_shown)
 		_cheeks[i].scale = Vector3(1.0, 0.7, 0.3) * lerpf(0.5, 1.25, _mood_shown)
+
+	# The dream bubble bobs and turns so you can spot it from anywhere.
+	if _dream_food:
+		_dream_food.position.y = 17.0 + sin(_time * 1.5) * 0.4
+		_dream_food.rotation.y = _time * 0.8
 
 	# Snoring: a Z drifts up from the nose every few seconds.
 	_snore_timer -= delta
@@ -343,9 +364,16 @@ func _make_head() -> void:
 	Build.sphere(_head, 1.0, skin.darkened(0.04), Vector3(0.0, 3.95, -7.55), Vector3(4.7, 0.7, 1.3), 0.0, 16)
 	_jaw = Build.sphere(_head, 1.0, skin.darkened(0.1), Vector3(0.0, 1.45, -7.0), Vector3(4.9, 1.1, 1.9), 0.0, 16)
 
+	# The dream bubble: a trail of puffs leading up to the food it craves.
+	_dream = Node3D.new()
+	_dream.visible = false
+	_head.add_child(_dream)
+	Build.sphere(_dream, 0.45, Color.WHITE, Vector3(1.6, 13.3, 0.0), Vector3.ONE, 0.3)
+	Build.sphere(_dream, 0.7, Color.WHITE, Vector3(1.0, 14.5, 0.0), Vector3.ONE, 0.3)
+
 	# Sleep-talk words float above the head.
-	_talk = Build.label(_head, "", Vector3(0.0, 17.5, -4.0), 160, Color(1.0, 0.98, 0.9))
-	_talk.pixel_size = 0.03
+	_talk = Build.label(_head, "", Vector3(0.0, 20.5, 0.0), 160, Color(1.0, 0.98, 0.9))
+	_talk.pixel_size = 0.016
 	_talk.visible = false
 	_talk.no_depth_test = true
 

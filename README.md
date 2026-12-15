@@ -45,7 +45,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   minutes and every meal gives more growth.
 - The stall sells storage chests. Press Q to put one down anywhere, then E to put
   food in or take it out. Handy for saving food until the giant craves it.
-- Sometimes it mumbles about a food in its sleep. Feeding it that food pays double.
+- Sometimes it dreams of a food, shown in a thought bubble above its head. That food
+  pays double. Feed it three before the dream ends to meet the craving. Each craving
+  met in a row makes the next one pay even more.
 - The prototype ends at the third growth ("the first stir"), about 30 to 45 minutes in.
   You can keep gardening after that.
 

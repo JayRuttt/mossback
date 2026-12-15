@@ -14,6 +14,8 @@ signal stage_changed(new_stage: int)
 signal fed(actor_id: int, items: Array, growth_gained: float)
 signal toast(text: String)         ## A short message for the player.
 signal craving_changed
+signal craving_met                 ## Enough of the craved food was fed in time.
+signal craving_missed              ## The craving ended without being met.
 signal belly_rumbled               ## The giant is getting grumpy.
 signal game_reset
 
@@ -31,6 +33,8 @@ var inventories: Dictionary = {}   ## actor id -> Array of plant ids being carri
 var stats: Dictionary = {}
 var craving: String = ""           ## Plant id the giant is dreaming about, or "".
 var craving_time_left: float = 0.0
+var craving_fed: int = 0            ## How many of the craved food it has had this craving.
+var craving_streak: int = 0         ## Cravings met in a row.
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
@@ -153,13 +157,20 @@ func capacity(actor_id: int) -> int:
 func is_full(actor_id: int) -> bool:
 	return inventory(actor_id).size() >= capacity(actor_id)
 
-## How much growth a pile of food is worth right now (cravings pay double).
+## How much a craved food is multiplied by. Starts at double and rises with the streak.
+func craving_bonus() -> float:
+	return Balance.CRAVING_BONUS + Balance.CRAVING_STREAK_STEP * craving_streak
+
+func is_craving_met() -> bool:
+	return craving_fed >= Balance.CRAVING_NEED
+
+## How much growth a pile of food is worth right now (cravings pay extra).
 func growth_value(items: Array) -> float:
 	var total := 0.0
 	for plant_id in items:
 		var value: float = Balance.PLANTS[plant_id]["growth"]
 		if plant_id == craving:
-			value *= Balance.CRAVING_BONUS
+			value *= craving_bonus()
 		total += value
 	return total * variety_bonus()
 
@@ -323,7 +334,17 @@ func request_feed(actor_id: int) -> float:
 	stats["fed"] += items.size()
 	fed.emit(actor_id, items, gained)
 	if craving != "" and items.has(craving):
-		toast.emit("Just what it was dreaming of! Double growth.")
+		var was_met := is_craving_met()
+		craving_fed += items.count(craving)
+		if is_craving_met() and not was_met:
+			craving_streak = mini(craving_streak + 1, Balance.CRAVING_STREAK_CAP)
+			contentment = minf(1.0, contentment + Balance.MOOD_FOR_MEETING_CRAVING)
+			toast.emit("Craving met! Streak %d: cravings now pay x%.2f." % [craving_streak, craving_bonus()])
+			Sfx.play("buy")
+			craving_met.emit()
+		elif not was_met:
+			toast.emit("Just what it was dreaming of! %d more to meet the craving." % (
+				Balance.CRAVING_NEED - craving_fed))
 	# Did that fill the stage? (A really big meal can fill more than one.)
 	var stage_before := stage
 	while not is_final_stage() and growth >= stage_goal():
@@ -396,7 +417,13 @@ func _tick_craving(delta: float) -> void:
 	if craving != "":
 		craving_time_left -= delta
 		if craving_time_left <= 0.0:
+			if not is_craving_met():
+				if craving_streak > 0:
+					toast.emit("The craving passed. Streak lost.")
+				craving_streak = 0
+				craving_missed.emit()
 			craving = ""
+			craving_fed = 0
 			craving_changed.emit()
 		return
 	if stats["fed"] < 4:
@@ -408,6 +435,7 @@ func _tick_craving(delta: float) -> void:
 			if is_seed_unlocked(plant_id):
 				options.append(plant_id)
 		craving = options.pick_random()
+		craving_fed = 0
 		craving_time_left = Balance.CRAVING_LENGTH
 		_next_craving_in = randf_range(Balance.CRAVING_GAP_MIN, Balance.CRAVING_GAP_MAX)
 		craving_changed.emit()
@@ -447,6 +475,8 @@ func _new_game_data() -> void:
 	inventories = {}
 	craving = ""
 	craving_time_left = 0.0
+	craving_fed = 0
+	craving_streak = 0
 	contentment = Balance.MOOD_START
 	recent_foods = {}
 	chests = []
@@ -470,6 +500,7 @@ func save_game() -> void:
 		"contentment": contentment,
 		"recent_foods": recent_foods,
 		"chests": chests,
+		"craving_streak": craving_streak,
 		"carried": inventory(PLAYER_ID),
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -511,6 +542,7 @@ func load_game() -> void:
 			"water": float(saved.get("water", 0.0)),
 			"fertility": float(saved.get("fertility", 0.0)),
 		}
+	craving_streak = clampi(int(data.get("craving_streak", 0)), 0, Balance.CRAVING_STREAK_CAP)
 	for saved_chest in data.get("chests", []):
 		var kept: Array = []
 		for plant_id in saved_chest.get("items", []):
