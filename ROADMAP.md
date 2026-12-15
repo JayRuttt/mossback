@@ -44,6 +44,63 @@ against it before it goes in:
 - **No plant should beat the buff.** If a new plant is so strong that mood stops
   mattering, its numbers are wrong.
 
+### The plant plan
+
+Jay's note after Milestone 1: the game still feels early, and it should end up with
+**significantly more plants**, especially once automation is helping. So plants are a
+main thing the player collects, and the number grows with every milestone:
+
+| By the end of | Plants | Where the new ones come from |
+| --- | --- | --- |
+| Milestone 1 (now) | 4 | Moss Puff, Glowcap, Honeybell, Beardberry |
+| Milestone 2 | 8 | Four helper crops, built for automation |
+| Milestone 3 | 12 | Four kitchen crops, grown to be cooked |
+| Milestone 4 | 16 | The Belly Wetland's crops and more ingredients |
+| Milestone 6 | 20 | Rare plants from the Seed Bank |
+
+**Why automation and plants go together.** Helpers take over the easy plants, which
+frees your hands for new ones that need more care. Each batch of plants should give the
+player a new kind of decision, not just a bigger number. The kinds we plan to use:
+
+- **Slow giants.** Plants that take minutes, not seconds, and are worth a lot. Dull to
+  wait on by hand, perfect for beetles to tend.
+- **Pick-again bushes.** Plants that stay in the ground and give fruit over and over,
+  so a hauling beetle always has something to carry.
+- **Thirsty plants.** Plants that only grow while watered, which makes a watering
+  beetle or sprinklers worth having.
+- **Neighbours.** Plants that help or hinder what grows next to them, so the layout of
+  a region matters.
+- **Region specials.** Plants that only grow in one region, like the Beardberry.
+- **Ingredients.** Plants worth little raw but a lot once cooked.
+
+**Every plant has a place it likes.** Jay's rule: there should be competition over what
+gets planted where, and why. So good soil is always scarcer than the plants that want it:
+
+- **Regions have a character.** Each region is some mix of sunny or shady, damp or dry,
+  warm or cool. The Spine Meadow is sunny and dry. The Beard Forest is shady and damp.
+- **Plants have a favourite.** A plant grows about half as fast again where it is happy,
+  normally where it is not fussed, and slowly where it hates it. Moss in the Beard
+  Forest is the first example.
+- **The best spots are few.** Each region has a handful of special patches, such as the
+  warm patch over the heart or the damp patches by the mouth. Several plants want them.
+- **Neighbours matter.** Some plants help the patches next to them and some sulk beside
+  the wrong neighbour, so even inside a region the layout is a choice.
+- **Dishes pull the other way.** A recipe may need two plants that like opposite
+  places, so you cannot simply grow everything in its favourite spot.
+- **The game tells you.** Standing on a patch shows what it is like and how the selected
+  seed feels about it, in plain words, before you plant.
+
+Every new plant's PR says where it likes to grow and which plants it competes with.
+
+**Plants become ingredients.** From Milestone 3 the kitchen turns plants into dishes, so
+every new plant also adds new recipes. For comparison: the games that inspired Mossback
+have one resource and many tools and machines, and Rusty's Retirement, which mixes many
+crops with automation, has 42 crops. We aim for about 20 plants, because
+dishes multiply them: 20 ingredients are enough for dozens of recipes. The rest of the
+depth comes from a ladder of helpers, cooks and conveyors.
+
+Every new plant still follows the rules for designing a new plant above.
+
 ### What "done" means for a feature
 
 - It works in a real play session, not just in theory.
@@ -59,7 +116,7 @@ Times are rough guesses for part-time work, not promises.
 Plant, pick, carry, feed. Three crops, watering, a shop with nine upgrades, beetle
 helpers, simple cravings, three growth stages where the giant visibly grows, autosave.
 
-### Milestone 1: A giant with moods (next)
+### Milestone 1: A giant with moods (done)
 
 **Goal:** feeding becomes a choice, not just a number, and there is a second place to
 garden that feels different from the first.
@@ -79,7 +136,7 @@ cravings, and can explain what Contentment does without being told.
 **Playtest questions:** Did you change what you planted because of a craving? Was the
 second region worth the walk? Did the gags make you smile or get in the way?
 
-### Milestone 2: Helpers
+### Milestone 2: Helpers (next)
 
 **Goal:** the first region can run itself, so the player's attention moves to the new
 one. Automation should feel alive, not like a factory.
@@ -89,57 +146,85 @@ one. Automation should feel alive, not like a factory.
 | 2.1 | Beetle jobs | Tell each beetle what to do: pick, haul, or water. See what each one is carrying. |
 | 2.2 | Beetle upgrades | Faster beetles, bigger loads, and a beetle nest that shows your whole crew. |
 | 2.3 | Seed birds | Birds that replant empty patches with a crop you choose per region. |
-| 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. |
+| 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. The first piece of what becomes the conveyor system. |
 | 2.5 | Away progress | The garden keeps growing while the game is closed, up to a sensible limit. |
+| 2.6 | Favourite places | Regions get a character (sunny or shady, damp or dry) and each plant gets a place it likes. A few special patches are worth fighting over. The patch prompt tells you how the seed in your hand feels about the spot. |
+| 2.7 | Helper crops | Four new plants that are built for automation (see the plant plan above). They are slow or fiddly by hand and shine once beetles and birds look after them. |
 
 **Finish line:** Jay can leave the Spine Meadow alone for ten minutes and come back to
-find it has fed the giant by itself.
+find it has fed the giant by itself, and is growing at least six different plants.
 
 **Playtest questions:** Did automation arrive at the right moment? Is there still
 something fun to do with your hands?
 
-### Milestone 3: Look and sound
+### Milestone 3: The kitchen
+
+**Goal:** plants stop being the meal and become ingredients. Jay's idea: cook plants
+together into dishes the giant wants, by hand first, then with conveyors and helpers.
+
+| # | Feature | What the player sees |
+| --- | --- | --- |
+| 3.1 | The cooking pot | A kitchen spot near the mouth. Drop in two or three different plants and get a dish worth far more than the plants were raw. About six recipes to start. |
+| 3.2 | Recipe book | A page that shows dishes you have found and hints at ones you have not. Trying new mixes is how you discover them. |
+| 3.3 | Dish cravings | The giant starts dreaming of dishes, not just raw plants. Meeting a dish craving is worth much more. |
+| 3.4 | Conveyors | Vine belts you lay yourself, from chests and patches to the pot and from the pot to the mouth. |
+| 3.5 | The first cook | A tinyfolk cook moves in and runs the pot for you, making the dish you choose for as long as ingredients arrive. |
+| 3.6 | Kitchen crops | Four plants that are worth little raw but make the best dishes. |
+
+Recipes stay simple: two or three ingredients, no fiddly amounts.
+
+**Finish line:** Jay has a line running where beetles pick, a belt carries, a cook cooks,
+and dishes reach the mouth without Jay touching them, and Jay has found most recipes.
+
+**Playtest questions:** Was finding recipes fun or a chore? Did you enjoy laying out
+the line? Is there still a reason to cook by hand?
+
+### Milestone 4: The village and the first stir
+
+**Goal:** growth stages become big events, the tinyfolk move in properly, and the
+kitchen grows into several kitchens run by different cooks.
+
+| # | Feature | What the player sees |
+| --- | --- | --- |
+| 4.1 | The roll | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
+| 4.2 | Tinyfolk village | A small village appears and grows as the giant does. Villagers ask for things and bring new shop items. |
+| 4.3 | Cook types | Different cooks with their own dishes: a baker for dry crops, a stew-maker for wet ones, a pickler whose food keeps for later cravings. |
+| 4.4 | Feasts | Big dishes made from other dishes, so one kitchen feeds another. |
+| 4.5 | More helpers | Two more kinds of helper, so there is a ladder to climb: for example snails that carry heavy loads and moths that work at night. |
+| 4.6 | More crops | Four more plants, including the Belly Wetland's own. |
+
+**Finish line:** a new player reaches the roll in about two hours and wants to keep going.
+
+### Milestone 5: Look and sound
 
 **Goal:** it looks and sounds like a game you would click on in a store. Done after the
 loop is fun, so we are not polishing things that get cut.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 3.1 | Real models | Free CC0 packs (Kenney, Quaternius, KayKit) replace the shapes for the gardener, plants, stall and beetles. |
-| 3.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
-| 3.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
-| 3.4 | Settings menu | Volume sliders, mouse sensitivity, fullscreen. |
-| 3.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
+| 5.1 | Real models | Free CC0 packs (Kenney, Quaternius, KayKit) replace the shapes for the gardener, plants, stall and beetles. |
+| 5.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
+| 5.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
+| 5.4 | Settings menu | Volume sliders, mouse sensitivity, fullscreen. |
+| 5.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
 
 **Finish line:** a screenshot and a 20-second clip that Jay would be happy to show a
 friend.
 
-### Milestone 4: The first stir, properly
-
-**Goal:** growth stages become big events, and the tinyfolk move in.
-
-| # | Feature | What the player sees |
-| --- | --- | --- |
-| 4.1 | The roll | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
-| 4.2 | Tinyfolk village | A small village appears, with a specialist (a baker) and a building. |
-| 4.3 | Cooking | A kitchen turns raw crops into meals worth far more growth. |
-| 4.4 | More crops | Enough plants that each region has two or three of its own. |
-
-**Finish line:** a new player reaches the roll in about two hours and wants to keep going.
-
-### Milestone 5: Waking up
+### Milestone 6: Waking up
 
 **Goal:** the game has an ending and a reason to play again.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 5.1 | The wake | Fill the final stage and the giant stands up and walks away. |
-| 5.2 | Seed Bank | Permanent upgrades you keep between runs. |
-| 5.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
+| 6.1 | The wake | Fill the final stage and the giant stands up and walks away. |
+| 6.2 | Seed Bank | Permanent upgrades you keep between runs. |
+| 6.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
+| 6.4 | Late crops | Four rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
 
 **Finish line:** Jay finishes a full run (target 8 to 12 hours) and starts a second.
 
-### Milestone 6: Getting ready for Steam
+### Milestone 7: Getting ready for Steam
 
 - Check the name "Mossback" is free to use on Steam and as a trademark.
 - Have people who are not Jay play it, and watch where they get stuck.
