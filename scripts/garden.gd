@@ -31,7 +31,7 @@ func rebuild() -> void:
 		var root := Node3D.new()
 		root.position = GiantShape.tile_position(i, s)
 		add_child(root)
-		var patch := {"root": root, "plant_id": "", "plant": null, "soil": null, "pop": 0.0, "marker": null}
+		var patch := {"root": root, "plant_id": "", "plant": null, "soil": null, "pop": 0.0, "marker": null, "bonus": null}
 		if Game.is_tile_unlocked(i):
 			var soil := Build.cylinder(root, 1.15, 1.25, 0.14, SOIL_DRY)
 			soil.material_override = soil.material_override.duplicate()
@@ -40,6 +40,10 @@ func rebuild() -> void:
 			var marker := Build.label(root, "E", Vector3(0.0, 1.6, 0.0), 96, Color(1.0, 0.9, 0.5))
 			marker.visible = false
 			patch["marker"] = marker
+			# Shown while a hiccup has shaken the plant here loose.
+			var bonus := Build.label(root, "+%d" % Balance.HICCUP_BONUS, Vector3(0.0, 2.4, 0.0), 110, Color(1.0, 0.85, 0.3))
+			bonus.visible = false
+			patch["bonus"] = bonus
 			# A ring of pebbles so patches are easy to spot.
 			for k in 8:
 				var angle := TAU * k / 8.0 + i
@@ -101,6 +105,17 @@ func _process(delta: float) -> void:
 				squash = 1.0 + 0.1 * sin(_time * 5.0 + i)
 				plant_scale = 1.1
 			patch["plant"].scale = Vector3(plant_scale / sqrt(squash), plant_scale * squash, plant_scale / sqrt(squash))
+			# Shaken loose by a hiccup: it hops about and leans, begging to be picked.
+			if Game.is_tile_loose(i):
+				patch["plant"].position.y = 0.07 + 0.45 * absf(sin(_time * 6.0 + i))
+				patch["plant"].rotation.z = 0.25 * sin(_time * 9.0 + i)
+			else:
+				patch["plant"].position.y = 0.07
+				patch["plant"].rotation.z = 0.0
+
+		if patch["bonus"]:
+			patch["bonus"].visible = tile["plant"] != "" and Game.is_tile_loose(i)
+			patch["bonus"].position.y = 2.4 + 0.2 * sin(_time * 5.0 + i)
 
 		if patch["marker"]:
 			patch["marker"].visible = tile["plant"] == "" and Game.stats["planted"] < 6

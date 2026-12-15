@@ -17,6 +17,7 @@ signal craving_changed
 signal craving_met                 ## Enough of the craved food was fed in time.
 signal craving_missed              ## The craving ended without being met.
 signal belly_rumbled               ## The giant is getting grumpy.
+signal hiccuped(loosened: int)     ## The giant hiccuped and shook this many ripe plants loose.
 signal game_reset
 
 const SAVE_PATH := "user://mossback_save.json"
@@ -42,6 +43,7 @@ var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forge
 
 var _rumble_ready := true
 var _next_craving_in: float = 90.0
+var _next_hiccup_in: float = 100.0
 var _tick_timer: float = 0.0
 var _save_timer: float = 0.0
 
@@ -61,6 +63,7 @@ func _process(delta: float) -> void:
 	_tick_craving(delta)
 	_tick_mood(delta)
 	_tick_variety(delta)
+	_tick_hiccup(delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
 		_save_timer = 0.0
@@ -79,6 +82,11 @@ func unlocked_tile_count() -> int:
 
 func is_beard_tile(index: int) -> bool:
 	return index >= Balance.BEARD_START
+
+## True while a ripe plant here has been shaken loose by a hiccup.
+func is_tile_loose(index: int) -> bool:
+	return tiles[index].get("loose", 0.0) > 0.0
+
 
 func is_tile_unlocked(index: int) -> bool:
 	if index < 0 or index >= TOTAL_TILES:
@@ -252,10 +260,13 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 			Sfx.play("error")
 		return false
 	var amount := 2 if has_upgrade("trowel") else 1
+	if is_tile_loose(tile_index):
+		amount += Balance.HICCUP_BONUS   # shaken loose by a hiccup: a bonus harvest
 	for i in mini(amount, room):
 		bag.append(tile["plant"])
 	tile["plant"] = ""
 	tile["progress"] = 0.0
+	tile["loose"] = 0.0
 	tile["fertility"] = minf(1.0, tile["fertility"] + Balance.FERTILITY_PER_HARVEST)
 	stats["harvested"] += 1
 	if actor_id == PLAYER_ID:
@@ -428,6 +439,8 @@ func _tick_garden(delta: float) -> void:
 			tile["water"] = Balance.WATER_TIME
 		elif tile["water"] > 0.0:
 			tile["water"] = maxf(0.0, tile["water"] - delta)
+		if tile.get("loose", 0.0) > 0.0:
+			tile["loose"] = maxf(0.0, tile["loose"] - delta)
 		if tile["plant"] == "" or tile["progress"] >= 1.0:
 			continue
 		var speed: float = 1.0 / float(Balance.PLANTS[tile["plant"]]["grow_time"])
@@ -486,6 +499,36 @@ func _tick_mood(delta: float) -> void:
 		_rumble_ready = true
 
 
+## The giant hiccups now and then. Every ripe plant is shaken loose for a while.
+func _tick_hiccup(delta: float) -> void:
+	if stats["fed"] == 0:
+		return  # No surprises until the player knows the basics.
+	_next_hiccup_in -= delta
+	if _next_hiccup_in <= 0.0:
+		do_hiccup()
+
+
+## Makes the giant hiccup right now. Returns how many plants were shaken loose.
+func do_hiccup() -> int:
+	_next_hiccup_in = randf_range(Balance.HICCUP_GAP_MIN, Balance.HICCUP_GAP_MAX)
+	var loosened := 0
+	for i in unlocked_tiles():
+		var tile: Dictionary = tiles[i]
+		if tile["plant"] != "" and tile["progress"] >= 1.0:
+			tile["loose"] = Balance.HICCUP_LOOSE_TIME
+			loosened += 1
+			tile_changed.emit(i)
+	if loosened > 0:
+		toast.emit("Hic! %d ripe %s shook loose. Pick %s in the next %d seconds for a bonus." % [
+			loosened, "plant" if loosened == 1 else "plants",
+			"it" if loosened == 1 else "them", int(Balance.HICCUP_LOOSE_TIME)])
+	else:
+		toast.emit("Hic! Nothing was ripe to shake loose. Ripe plants give a bonus after a hiccup.")
+	hiccuped.emit(loosened)
+	changed.emit()
+	return loosened
+
+
 func _tick_variety(delta: float) -> void:
 	for plant_id in recent_foods.keys():
 		recent_foods[plant_id] -= delta
@@ -514,10 +557,11 @@ func _new_game_data() -> void:
 	chests = []
 	_rumble_ready = true
 	_next_craving_in = 90.0
+	_next_hiccup_in = randf_range(Balance.HICCUP_GAP_MIN, Balance.HICCUP_GAP_MAX)
 	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
 	tiles = []
 	for i in TOTAL_TILES:
-		tiles.append({"plant": "", "progress": 0.0, "water": 0.0, "fertility": 0.0})
+		tiles.append({"plant": "", "progress": 0.0, "water": 0.0, "fertility": 0.0, "loose": 0.0})
 
 
 func save_game() -> void:
@@ -573,6 +617,7 @@ func load_game() -> void:
 			"progress": float(saved.get("progress", 0.0)),
 			"water": float(saved.get("water", 0.0)),
 			"fertility": float(saved.get("fertility", 0.0)),
+			"loose": 0.0,
 		}
 	craving_streak = clampi(int(data.get("craving_streak", 0)), 0, Balance.CRAVING_STREAK_CAP)
 	for saved_chest in data.get("chests", []):
