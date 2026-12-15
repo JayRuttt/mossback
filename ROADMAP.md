@@ -54,8 +54,9 @@ main thing the player collects, and the number grows with every milestone:
 | --- | --- | --- |
 | Milestone 1 (now) | 4 | Moss Puff, Glowcap, Honeybell, Beardberry |
 | Milestone 2 | 8 | Four helper crops, built for automation |
-| Milestone 4 | 14 | The Belly Wetland's crops and kitchen ingredients |
-| Milestone 5 | 20 or more | Rare plants from the Seed Bank |
+| Milestone 3 | 12 | Four kitchen crops, grown to be cooked |
+| Milestone 4 | 20 | The Belly Wetland's crops and more ingredients |
+| Milestone 6 | 30 or more | Rare plants from the Seed Bank |
 
 **Why automation and plants go together.** Helpers take over the easy plants, which
 frees your hands for new ones that need more care. Each batch of plants should give the
@@ -71,6 +72,12 @@ player a new kind of decision, not just a bigger number. The kinds we plan to us
   a region matters.
 - **Region specials.** Plants that only grow in one region, like the Beardberry.
 - **Ingredients.** Plants worth little raw but a lot once cooked.
+
+**Plants become ingredients.** From Milestone 3 the kitchen turns plants into dishes, so
+every new plant also adds new recipes. For comparison: the games that inspired Mossback
+have one resource and many tools and machines, and Rusty's Retirement, which mixes many
+crops with automation, has 42 crops. We aim for 30 or more plants and a ladder of
+helpers, cooks and conveyors.
 
 Every new plant still follows the rules for designing a new plant above.
 
@@ -119,7 +126,7 @@ one. Automation should feel alive, not like a factory.
 | 2.1 | Beetle jobs | Tell each beetle what to do: pick, haul, or water. See what each one is carrying. |
 | 2.2 | Beetle upgrades | Faster beetles, bigger loads, and a beetle nest that shows your whole crew. |
 | 2.3 | Seed birds | Birds that replant empty patches with a crop you choose per region. |
-| 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. |
+| 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. The first piece of what becomes the conveyor system. |
 | 2.5 | Away progress | The garden keeps growing while the game is closed, up to a sensible limit. |
 | 2.6 | Helper crops | Four new plants that are built for automation (see the plant plan above). They are slow or fiddly by hand and shine once beetles and birds look after them. |
 
@@ -129,49 +136,74 @@ find it has fed the giant by itself, and is growing at least six different plant
 **Playtest questions:** Did automation arrive at the right moment? Is there still
 something fun to do with your hands?
 
-### Milestone 3: Look and sound
+### Milestone 3: The kitchen
+
+**Goal:** plants stop being the meal and become ingredients. Jay's idea: cook plants
+together into dishes the giant wants, by hand first, then with conveyors and helpers.
+
+| # | Feature | What the player sees |
+| --- | --- | --- |
+| 3.1 | The cooking pot | A kitchen spot near the mouth. Drop in two or three different plants and get a dish worth far more than the plants were raw. About six recipes to start. |
+| 3.2 | Recipe book | A page that shows dishes you have found and hints at ones you have not. Trying new mixes is how you discover them. |
+| 3.3 | Dish cravings | The giant starts dreaming of dishes, not just raw plants. Meeting a dish craving is worth much more. |
+| 3.4 | Conveyors | Vine belts you lay yourself, from chests and patches to the pot and from the pot to the mouth. |
+| 3.5 | The first cook | A tinyfolk cook moves in and runs the pot for you, making the dish you choose for as long as ingredients arrive. |
+| 3.6 | Kitchen crops | Four plants that are worth little raw but make the best dishes. |
+
+Recipes stay simple: two or three ingredients, no fiddly amounts.
+
+**Finish line:** Jay has a line running where beetles pick, a belt carries, a cook cooks,
+and dishes reach the mouth without Jay touching them, and Jay has found most recipes.
+
+**Playtest questions:** Was finding recipes fun or a chore? Did you enjoy laying out
+the line? Is there still a reason to cook by hand?
+
+### Milestone 4: The village and the first stir
+
+**Goal:** growth stages become big events, the tinyfolk move in properly, and the
+kitchen grows into several kitchens run by different cooks.
+
+| # | Feature | What the player sees |
+| --- | --- | --- |
+| 4.1 | The roll | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
+| 4.2 | Tinyfolk village | A small village appears and grows as the giant does. Villagers ask for things and bring new shop items. |
+| 4.3 | Cook types | Different cooks with their own dishes: a baker for dry crops, a stew-maker for wet ones, a pickler whose food keeps for later cravings. |
+| 4.4 | Feasts | Big dishes made from other dishes, so one kitchen feeds another. |
+| 4.5 | More helpers | Two more kinds of helper, so there is a ladder to climb: for example snails that carry heavy loads and moths that work at night. |
+| 4.6 | More crops | Eight more plants, including the Belly Wetland's own. |
+
+**Finish line:** a new player reaches the roll in about two hours and wants to keep going.
+
+### Milestone 5: Look and sound
 
 **Goal:** it looks and sounds like a game you would click on in a store. Done after the
 loop is fun, so we are not polishing things that get cut.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 3.1 | Real models | Free CC0 packs (Kenney, Quaternius, KayKit) replace the shapes for the gardener, plants, stall and beetles. |
-| 3.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
-| 3.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
-| 3.4 | Settings menu | Volume sliders, mouse sensitivity, fullscreen. |
-| 3.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
+| 5.1 | Real models | Free CC0 packs (Kenney, Quaternius, KayKit) replace the shapes for the gardener, plants, stall and beetles. |
+| 5.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
+| 5.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
+| 5.4 | Settings menu | Volume sliders, mouse sensitivity, fullscreen. |
+| 5.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
 
 **Finish line:** a screenshot and a 20-second clip that Jay would be happy to show a
 friend.
 
-### Milestone 4: The first stir, properly
-
-**Goal:** growth stages become big events, and the tinyfolk move in.
-
-| # | Feature | What the player sees |
-| --- | --- | --- |
-| 4.1 | The roll | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
-| 4.2 | Tinyfolk village | A small village appears, with a specialist (a baker) and a building. |
-| 4.3 | Cooking | A kitchen turns raw crops into meals worth far more growth. |
-| 4.4 | More crops | Six more plants, including the Belly Wetland's own and the first that are only worth growing for the kitchen. |
-
-**Finish line:** a new player reaches the roll in about two hours and wants to keep going.
-
-### Milestone 5: Waking up
+### Milestone 6: Waking up
 
 **Goal:** the game has an ending and a reason to play again.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 5.1 | The wake | Fill the final stage and the giant stands up and walks away. |
-| 5.2 | Seed Bank | Permanent upgrades you keep between runs. |
-| 5.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
-| 5.4 | Late crops | Six or more rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
+| 6.1 | The wake | Fill the final stage and the giant stands up and walks away. |
+| 6.2 | Seed Bank | Permanent upgrades you keep between runs. |
+| 6.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
+| 6.4 | Late crops | Ten or more rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
 
 **Finish line:** Jay finishes a full run (target 8 to 12 hours) and starts a second.
 
-### Milestone 6: Getting ready for Steam
+### Milestone 7: Getting ready for Steam
 
 - Check the name "Mossback" is free to use on Steam and as a trademark.
 - Have people who are not Jay play it, and watch where they get stuck.
