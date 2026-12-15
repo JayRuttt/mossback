@@ -19,10 +19,12 @@ var _craving_label: Label
 var _mood_bar: ProgressBar
 var _mood_fill: StyleBoxFlat
 var _mood_label: Label
+var _variety_label: Label
 var _hint_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _seed_labels: Array = []
+var _chest_hint: Label
 var _toast_box: VBoxContainer
 var _shop: PanelContainer
 var _shop_sell_button: Button
@@ -74,6 +76,22 @@ func _process(delta: float) -> void:
 	_mood_bar.value = lerpf(_mood_bar.value, Game.contentment, minf(1.0, delta * 4.0))
 	_mood_fill.bg_color = Color(0.75, 0.45, 0.4).lerp(Color(0.98, 0.62, 0.68), Game.contentment)
 	_mood_label.text = "Mood: %s (plants grow x%.2f)" % [Game.mood_name(), Game.mood_speed()]
+	# Variety only matters once there is more than one crop to grow.
+	_variety_label.visible = Game.is_seed_unlocked("glowcap") or Game.is_seed_unlocked("honeybell")
+	if _variety_label.visible:
+		var names: Array = []
+		var soonest := INF
+		for plant_id in Balance.PLANT_ORDER:
+			if Game.recent_foods.has(plant_id):
+				names.append(Balance.PLANTS[plant_id]["name"])
+				soonest = minf(soonest, Game.recent_foods[plant_id])
+		if Game.variety_bonus() > 1.0:
+			_variety_label.text = "Varied diet: +%d%% growth (%s, %ds)" % [
+				int(round((Game.variety_bonus() - 1.0) * 100.0)), " + ".join(names), int(soonest)]
+			_variety_label.modulate = GOLD
+		else:
+			_variety_label.text = "Varied diet: feed it 2 different foods for a bonus"
+			_variety_label.modulate = Color(1.0, 1.0, 1.0, 0.7)
 	if Game.craving != "":
 		_craving_label.visible = true
 		_craving_label.text = "Dreaming of %s: double growth! (%ds)" % [
@@ -101,6 +119,9 @@ func _process(delta: float) -> void:
 		else:
 			label.text = "%d  %s" % [i + 1, Balance.PLANTS[plant_id]["name"]]
 			label.modulate = GOLD if player.selected_seed == plant_id else Color.WHITE
+
+	_chest_hint.visible = Game.chests_in_pocket() > 0
+	_chest_hint.text = "Q  Place chest (%d)" % Game.chests_in_pocket()
 
 	# Walk away from the stall and the shop closes itself.
 	if _shop.visible and player.global_position.distance_to(player.main.stall_position()) > 8.0:
@@ -336,6 +357,8 @@ func _build_status() -> void:
 	box.add_child(_mood_bar)
 	_mood_label = _make_label("", 15, CREAM)
 	box.add_child(_mood_label)
+	_variety_label = _make_label("", 15, CREAM)
+	box.add_child(_variety_label)
 	_craving_label = _make_label("", 15, GOLD)
 	box.add_child(_craving_label)
 	var row := HBoxContainer.new()
@@ -390,6 +413,8 @@ func _build_seed_bar() -> void:
 		var label := _make_label("", 18, CREAM)
 		row.add_child(label)
 		_seed_labels.append(label)
+	_chest_hint = _make_label("", 18, GOLD)
+	row.add_child(_chest_hint)
 
 
 func _build_toasts() -> void:
@@ -509,4 +534,5 @@ func _controls_text() -> String:
 	return ("Move: W A S D          Look: mouse          Zoom: mouse wheel\n"
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
+		+ "Place or pick up a chest: Q\n"
 		+ "Choose seed: 1 2 3     Pause / free the mouse: Esc")

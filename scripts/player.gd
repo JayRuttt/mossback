@@ -129,6 +129,9 @@ func _process(delta: float) -> void:
 			else:
 				Game.toast.emit("You don't have those seeds yet. Try the stall.")
 
+	if Input.is_action_just_pressed("place"):
+		_place_or_pick_up_chest()
+
 	_action = _find_action()
 	prompt_text = _action.get("text", "")
 	prompt_usable = _action.get("type", "none") != "none"
@@ -178,17 +181,60 @@ func _find_action() -> Dictionary:
 			return {"type": "water", "tile": nearest, "text": "Water the %s" % plant_name}
 		return {"type": "none", "text": "%s is growing... %d%%" % [plant_name, int(tile["progress"] * 100.0)]}
 
-	# 2. The mouth?
+	# 2. A storage chest?
+	var chest := _nearest_chest()
+	if chest >= 0:
+		var stored: int = Game.chests[chest]["items"].size()
+		if carried_count() > 0:
+			return {"type": "store", "chest": chest, "text": "Put %d in the chest" % carried_count()}
+		if stored > 0:
+			return {"type": "take", "chest": chest, "text": "Take food from the chest (%d inside)" % stored}
+		return {"type": "none", "text": "An empty chest. Press Q to pick it up."}
+
+	# 3. The mouth?
 	var carried := Game.inventory(actor_id).size()
 	if here.distance_to(giant.feed_spot()) < giant.feed_radius():
 		if carried > 0:
 			return {"type": "feed", "text": "Feed the giant (%d)" % carried}
 		return {"type": "none", "text": "The mouth. It wants food from the garden on its back."}
 
-	# 3. The tinyfolk stall?
+	# 4. The tinyfolk stall?
 	if here.distance_to(main.stall_position()) < 5.0:
 		return {"type": "shop", "text": "Trade with the tinyfolk"}
 	return {}
+
+
+func carried_count() -> int:
+	return Game.inventory(actor_id).size()
+
+
+## The chest within reach, or -1 if there is none.
+func _nearest_chest() -> int:
+	var best := -1
+	var best_distance := REACH
+	for i in Game.chests.size():
+		var distance := global_position.distance_to(Game.chest_position(i, giant.size))
+		if distance < best_distance:
+			best = i
+			best_distance = distance
+	return best
+
+
+## The Q key: pick up an empty chest you are standing at, or put one down.
+func _place_or_pick_up_chest() -> void:
+	var chest := _nearest_chest()
+	if chest >= 0:
+		Game.request_pickup_chest(actor_id, chest)
+	elif Game.chests_in_pocket() <= 0:
+		Game.toast.emit("You have no chest to place. The stall sells them.")
+	elif not is_on_floor():
+		Game.toast.emit("Stand still on the ground to place a chest.")
+	else:
+		# Put it one step in front of where the gardener is facing.
+		var forward := Vector3(0.0, 0.0, -1.2).rotated(Vector3.UP, _visual.rotation.y)
+		var spot := global_position + forward
+		spot.y = global_position.y
+		Game.request_place_chest(actor_id, spot, giant.size)
 
 
 func _do_action() -> void:
@@ -201,6 +247,10 @@ func _do_action() -> void:
 			Game.request_water(actor_id, _action["tile"])
 		"feed":
 			Game.request_feed(actor_id)
+		"store":
+			Game.request_store(actor_id, _action["chest"])
+		"take":
+			Game.request_take(actor_id, _action["chest"])
 		"shop":
 			main.open_shop()
 
