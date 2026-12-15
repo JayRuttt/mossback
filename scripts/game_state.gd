@@ -17,6 +17,7 @@ signal craving_changed
 signal craving_met                 ## Enough of the craved food was fed in time.
 signal craving_missed              ## The craving ended without being met.
 signal belly_rumbled               ## The giant is getting grumpy.
+signal sneezed(actor_id: int)      ## The giant sneezed and sent this actor flying to the garden.
 signal hiccuped(loosened: int)     ## The giant hiccuped and shook this many ripe plants loose.
 signal game_reset
 
@@ -44,6 +45,7 @@ var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forge
 var _rumble_ready := true
 var _next_craving_in: float = 90.0
 var _next_hiccup_in: float = 100.0
+var sneeze_wait: float = 0.0        ## Seconds until the nose can be tickled again.
 var _tick_timer: float = 0.0
 var _save_timer: float = 0.0
 
@@ -64,6 +66,7 @@ func _process(delta: float) -> void:
 	_tick_mood(delta)
 	_tick_variety(delta)
 	_tick_hiccup(delta)
+	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
 		_save_timer = 0.0
@@ -273,6 +276,19 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 		Sfx.play("harvest")
 	tile_changed.emit(tile_index)
 	changed.emit()
+	return true
+
+
+## Tugs the nose hair. The giant sneezes and blows the actor up to the garden.
+func request_sneeze(actor_id: int) -> bool:
+	if sneeze_wait > 0.0:
+		if actor_id == PLAYER_ID:
+			toast.emit("The nose is still twitching. Give it a moment.")
+			Sfx.play("error")
+		return false
+	sneeze_wait = Balance.SNEEZE_COOLDOWN + Balance.SNEEZE_WINDUP + Balance.SNEEZE_FLIGHT
+	stats["sneezes"] = int(stats.get("sneezes", 0)) + 1
+	sneezed.emit(actor_id)
 	return true
 
 
@@ -558,6 +574,7 @@ func _new_game_data() -> void:
 	_rumble_ready = true
 	_next_craving_in = 90.0
 	_next_hiccup_in = randf_range(Balance.HICCUP_GAP_MIN, Balance.HICCUP_GAP_MAX)
+	sneeze_wait = 0.0
 	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
 	tiles = []
 	for i in TOTAL_TILES:

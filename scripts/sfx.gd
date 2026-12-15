@@ -2,7 +2,7 @@ extends Node
 ## Plays the little sound effects. Use it from anywhere: Sfx.play("coin")
 
 const NAMES := ["plant", "harvest", "water", "chew", "coin", "buy", "error",
-	"stage", "snore", "rumble", "click", "mumble", "hiccup"]
+	"stage", "snore", "rumble", "click", "mumble", "hiccup", "sneeze"]
 
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
