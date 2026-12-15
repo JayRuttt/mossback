@@ -46,6 +46,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - After the first growth the stall sells a Beard Comb. It opens the Beard Forest, a
   second garden on the ground beside the mouth. It is always damp, moss grows twice
   as fast there, and Beardberries grow nowhere else.
+- Every couple of minutes the giant hiccups. Every ripe plant is shaken loose and
+  hops about for 25 seconds. Pick one while it is hopping to get an extra.
 - The stall sells storage chests. Press Q to put one down anywhere, then E to put
   food in or take it out. Handy for saving food until the giant craves it.
 - Sometimes it dreams of a food, shown in a thought bubble above its head. That food

@@ -70,7 +70,7 @@ garden that feels different from the first.
 | 1.2 | Variety bonus (built) | Feeding several different foods in a row pays more than one food over and over. |
 | 1.3 | Deeper cravings (built) | Sleep-talk bubbles you can read from the garden, a timer, and a streak reward for meeting cravings in a row. |
 | 1.4 | The Beard Forest (built) | A second region near the chin: humid and shady. It has its own crop that only grows there, and moss grows faster in it. |
-| 1.5 | Two sleepy gags | A hiccup shakes ripe plants loose for a bonus harvest. A sneeze launches you across the giant (free fast travel). |
+| 1.5 | Two sleepy gags (hiccup built) | A hiccup shakes ripe plants loose for a bonus harvest. A sneeze launches you across the giant (free fast travel). |
 | 1.6 | Storage chest (built) | Buy a chest at the stall, put it down anywhere, and keep crops in it for later. Added from Jay's playtest. |
 
 **Finish line:** in one 45-minute session Jay uses both regions, meets at least three

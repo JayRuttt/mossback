@@ -78,6 +78,7 @@ func _ready() -> void:
 	Game.craving_met.connect(_on_craving_met)
 	Game.craving_missed.connect(_on_craving_missed)
 	Game.belly_rumbled.connect(_on_belly_rumbled)
+	Game.hiccuped.connect(_on_hiccuped)
 	Game.game_reset.connect(_on_game_reset)
 
 
@@ -160,6 +161,13 @@ func _on_craving_missed() -> void:
 func _on_belly_rumbled() -> void:
 	if not _cutscene_running:
 		giant.belly_rumble()
+
+
+func _on_hiccuped(_loosened: int) -> void:
+	if _cutscene_running:
+		return
+	giant.hiccup()
+	player.hop(Balance.HICCUP_HOP)
 
 
 # ----------------------------------------------------------- growth cutscene --

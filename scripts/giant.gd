@@ -39,6 +39,7 @@ var _mouth_open := 0.0
 var _snore_timer := 3.0
 var _stir := 0.0               # 0..1 while the giant is stirring in a cutscene
 var _talk_time_left := 0.0
+var _hiccup := 0.0             # 1 at the moment of a hiccup, fading to 0
 
 
 func _ready() -> void:
@@ -110,6 +111,13 @@ func belly_rumble() -> void:
 	tween.tween_property(self, "_stir", 0.0, 0.4)
 
 
+## Hic! The whole head jumps.
+func hiccup() -> void:
+	Sfx.play("hiccup", -5.0, 0.06)
+	sleep_talk("...hic!...", 3.0)
+	_hiccup = 1.0
+
+
 ## Shows a thought bubble above the head with the food it is dreaming of.
 ## It is big enough to read from the garden on its back. Pass "" to hide it.
 func show_craving(plant_id: String) -> void:
@@ -144,7 +152,8 @@ func _process(delta: float) -> void:
 		_head.scale = Vector3(size, head_scale, size)
 
 	# Stirring: lift and wobble the head.
-	_head.rotation.x = deg_to_rad(7.0) * _stir
+	_hiccup = maxf(0.0, _hiccup - delta * 2.2)
+	_head.rotation.x = deg_to_rad(7.0) * _stir + deg_to_rad(9.0) * _hiccup * _hiccup
 	_head.rotation.z = deg_to_rad(3.0) * _stir * sin(_time * 14.0)
 
 	# The jaw: open when food is coming, flapping when chewing.

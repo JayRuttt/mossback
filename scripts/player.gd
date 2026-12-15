@@ -179,7 +179,7 @@ func _find_action() -> Dictionary:
 		if tile["progress"] >= 1.0:
 			if Game.is_full(actor_id):
 				return {"type": "none", "text": "Hands full! Feed the giant or sell at the stall."}
-			return {"type": "harvest", "tile": nearest, "text": "Pick %s" % plant_name}
+			return {"type": "harvest", "tile": nearest, "text": ("Pick %s (shaken loose: bonus!)" if Game.is_tile_loose(nearest) else "Pick %s") % plant_name}
 		if Game.has_upgrade("watering_can") and not Game.has_upgrade("sprinkler") and tile["water"] < 10.0:
 			return {"type": "water", "tile": nearest, "text": "Water the %s" % plant_name}
 		return {"type": "none", "text": "%s is growing... %d%%" % [plant_name, int(tile["progress"] * 100.0)]}
@@ -205,6 +205,12 @@ func _find_action() -> Dictionary:
 	if here.distance_to(main.stall_position()) < 5.0:
 		return {"type": "shop", "text": "Trade with the tinyfolk"}
 	return {}
+
+
+## Bounces the player into the air, for when the giant jolts under their feet.
+func hop(speed: float) -> void:
+	if is_on_floor() and not frozen:
+		velocity.y = speed
 
 
 func carried_count() -> int:

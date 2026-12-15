@@ -153,3 +153,13 @@ const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]
+
+
+# ------------------------------------------------------------------ hiccups --
+## Every so often the sleeping giant hiccups. Every ripe plant is shaken loose,
+## and a loose plant gives extra when you pick it before it settles again.
+const HICCUP_GAP_MIN := 80.0     # seconds between hiccups
+const HICCUP_GAP_MAX := 140.0
+const HICCUP_LOOSE_TIME := 25.0  # how long plants stay loose
+const HICCUP_BONUS := 1          # extra items from picking a loose plant
+const HICCUP_HOP := 7.0          # how hard the hiccup bounces the player
