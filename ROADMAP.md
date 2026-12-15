@@ -73,6 +73,25 @@ player a new kind of decision, not just a bigger number. The kinds we plan to us
 - **Region specials.** Plants that only grow in one region, like the Beardberry.
 - **Ingredients.** Plants worth little raw but a lot once cooked.
 
+**Every plant has a place it likes.** Jay's rule: there should be competition over what
+gets planted where, and why. So good soil is always scarcer than the plants that want it:
+
+- **Regions have a character.** Each region is some mix of sunny or shady, damp or dry,
+  warm or cool. The Spine Meadow is sunny and dry. The Beard Forest is shady and damp.
+- **Plants have a favourite.** A plant grows about half as fast again where it is happy,
+  normally where it is not fussed, and slowly where it hates it. Moss in the Beard
+  Forest is the first example.
+- **The best spots are few.** Each region has a handful of special patches, such as the
+  warm patch over the heart or the damp patches by the mouth. Several plants want them.
+- **Neighbours matter.** Some plants help the patches next to them and some sulk beside
+  the wrong neighbour, so even inside a region the layout is a choice.
+- **Dishes pull the other way.** A recipe may need two plants that like opposite
+  places, so you cannot simply grow everything in its favourite spot.
+- **The game tells you.** Standing on a patch shows what it is like and how the selected
+  seed feels about it, in plain words, before you plant.
+
+Every new plant's PR says where it likes to grow and which plants it competes with.
+
 **Plants become ingredients.** From Milestone 3 the kitchen turns plants into dishes, so
 every new plant also adds new recipes. For comparison: the games that inspired Mossback
 have one resource and many tools and machines, and Rusty's Retirement, which mixes many
@@ -129,7 +148,8 @@ one. Automation should feel alive, not like a factory.
 | 2.3 | Seed birds | Birds that replant empty patches with a crop you choose per region. |
 | 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. The first piece of what becomes the conveyor system. |
 | 2.5 | Away progress | The garden keeps growing while the game is closed, up to a sensible limit. |
-| 2.6 | Helper crops | Four new plants that are built for automation (see the plant plan above). They are slow or fiddly by hand and shine once beetles and birds look after them. |
+| 2.6 | Favourite places | Regions get a character (sunny or shady, damp or dry) and each plant gets a place it likes. A few special patches are worth fighting over. The patch prompt tells you how the seed in your hand feels about the spot. |
+| 2.7 | Helper crops | Four new plants that are built for automation (see the plant plan above). They are slow or fiddly by hand and shine once beetles and birds look after them. |
 
 **Finish line:** Jay can leave the Spine Meadow alone for ten minutes and come back to
 find it has fed the giant by itself, and is growing at least six different plants.
