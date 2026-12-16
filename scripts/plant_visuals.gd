@@ -21,6 +21,10 @@ const BEAN := Color(0.55, 0.38, 0.26)
 const MINT := Color(0.65, 0.92, 0.85)
 const COCOA := Color(0.42, 0.27, 0.2)
 const BOWL := Color(0.62, 0.45, 0.3)
+const GOLD_ROOT := Color(0.98, 0.8, 0.25)
+const RAIN_PETAL := Color(0.55, 0.6, 0.98)
+const GOURD := Color(0.98, 0.6, 0.75)
+const PEA := Color(0.6, 0.88, 0.4)
 const MELON := Color(0.98, 0.55, 0.25)
 const MELON_STRIPE := Color(0.95, 0.8, 0.3)
 const DEW := Color(0.5, 0.75, 0.98)
@@ -62,6 +66,14 @@ static func color_of(plant_id: String) -> Color:
 			return MINT
 		"cocoaburr":
 			return COCOA
+		"goldroot":
+			return GOLD_ROOT
+		"rainbloom":
+			return RAIN_PETAL
+		"gigglegourd":
+			return GOURD
+		"twinpea":
+			return PEA
 	return MOSS
 
 ## A full-grown plant standing on its soil patch, about a metre across.
@@ -191,6 +203,36 @@ static func make_plant(plant_id: String) -> Node3D:
 				var spot := Vector3(cos(angle) * 0.55, 1.0 + 0.2 * (i % 2), sin(angle) * 0.55)
 				Build.sphere(root, 0.16, COCOA, spot, Vector3.ONE, 0.0, 6)
 				Build.cylinder(root, 0.0, 0.05, 0.2, COCOA.darkened(0.2), spot + Vector3(0.0, 0.2, 0.0))
+		"goldroot":
+			# A fat golden root pushing out of the soil under a crown of leaves.
+			Build.cylinder(root, 0.42, 0.2, 0.7, GOLD_ROOT, Vector3(0.0, 0.3, 0.0), 0.35)
+			Build.sphere(root, 0.42, GOLD_ROOT, Vector3(0.0, 0.65, 0.0), Vector3(1.0, 0.5, 1.0), 0.35, 10)
+			for i in 5:
+				var leaf := Build.sphere(root, 0.4, BUSH, Vector3(0.0, 1.1, 0.0), Vector3(0.25, 1.4, 0.5), 0.0, 8)
+				leaf.rotation = Vector3(0.6, TAU * i / 5.0, 0.0)
+		"rainbloom":
+			# A tall stem with a drooping blue flower like an umbrella, and a drip.
+			Build.cylinder(root, 0.05, 0.07, 1.3, STEM, Vector3(0.0, 0.65, 0.0))
+			Build.sphere(root, 0.6, RAIN_PETAL, Vector3(0.0, 1.35, 0.0), Vector3(1.0, 0.45, 1.0), 0.2, 10)
+			Build.sphere(root, 0.5, RAIN_PETAL.lightened(0.3), Vector3(0.0, 1.27, 0.0), Vector3(1.0, 0.3, 1.0), 0.2, 10)
+			Build.sphere(root, 0.09, Color(0.85, 0.95, 1.0), Vector3(0.5, 1.05, 0.0), Vector3(1.0, 1.5, 1.0), 0.5, 6)
+		"gigglegourd":
+			# A wobbly pink gourd with a daft face.
+			Build.sphere(root, 0.55, GOURD, Vector3(0.0, 0.45, 0.0), Vector3(1.0, 0.8, 1.0), 0.1, 10)
+			Build.sphere(root, 0.35, GOURD.lightened(0.15), Vector3(0.0, 0.95, 0.0), Vector3.ONE, 0.1, 10)
+			Build.cylinder(root, 0.03, 0.05, 0.25, STEM, Vector3(0.1, 1.35, 0.0))
+			for side in [-1.0, 1.0]:
+				Build.sphere(root, 0.06, Color(0.2, 0.17, 0.17), Vector3(0.13 * side, 1.02, -0.3), Vector3.ONE, 0.0, 6)
+			Build.sphere(root, 0.14, Color(0.2, 0.17, 0.17), Vector3(0.0, 0.85, -0.3), Vector3(1.3, 0.5, 0.4), 0.0, 6)
+		"twinpea":
+			# A climbing stalk with pods hanging in pairs.
+			Build.cylinder(root, 0.04, 0.06, 1.5, STEM, Vector3(0.0, 0.75, 0.0))
+			for i in 3:
+				var high := 0.5 + 0.4 * i
+				for side in [-1.0, 1.0]:
+					var pod := Build.sphere(root, 0.16, PEA, Vector3(0.22 * side, high, 0.0), Vector3(0.6, 1.7, 0.6), 0.1, 8)
+					pod.rotation.z = 0.5 * side
+				Build.sphere(root, 0.18, BUSH, Vector3(0.0, high + 0.2, 0.0), Vector3(1.6, 0.3, 0.8), 0.0, 6)
 	return root
 
 ## One harvested item, small enough to carry.
@@ -204,6 +246,19 @@ static func make_item(plant_id: String) -> Node3D:
 		Build.sphere(root, 0.08, food.lightened(0.4), Vector3(0.08, 0.2, 0.04), Vector3.ONE, 0.3, 6)
 		return root
 	match plant_id:
+		"goldroot":
+			Build.cylinder(root, 0.2, 0.06, 0.4, GOLD_ROOT, Vector3.ZERO, 0.4)
+			Build.sphere(root, 0.1, BUSH, Vector3(0.0, 0.24, 0.0), Vector3(1.0, 1.5, 1.0), 0.0, 6)
+		"rainbloom":
+			Build.sphere(root, 0.24, RAIN_PETAL, Vector3.ZERO, Vector3(1.0, 0.45, 1.0), 0.25, 8)
+			Build.sphere(root, 0.08, Color(0.85, 0.95, 1.0), Vector3(0.0, 0.1, 0.0), Vector3.ONE, 0.5, 6)
+		"gigglegourd":
+			Build.sphere(root, 0.22, GOURD, Vector3.ZERO, Vector3(1.0, 0.8, 1.0), 0.1, 8)
+			Build.sphere(root, 0.14, GOURD.lightened(0.15), Vector3(0.0, 0.2, 0.0), Vector3.ONE, 0.1, 8)
+		"twinpea":
+			for side in [-1.0, 1.0]:
+				var pod := Build.sphere(root, 0.12, PEA, Vector3(0.09 * side, 0.0, 0.0), Vector3(0.6, 1.8, 0.6), 0.1, 8)
+				pod.rotation.z = 0.4 * side
 		"moss":
 			Build.sphere(root, 0.24, MOSS, Vector3.ZERO, Vector3(1.0, 0.75, 1.0), 0.0, 8)
 			Build.sphere(root, 0.12, MOSS_DARK, Vector3(0.14, 0.06, 0.08), Vector3.ONE, 0.0, 8)
