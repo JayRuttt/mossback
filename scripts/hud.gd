@@ -77,8 +77,11 @@ func _process(delta: float) -> void:
 	_mood_fill.bg_color = Color(0.75, 0.45, 0.4).lerp(Color(0.98, 0.62, 0.68), Game.contentment)
 	_mood_label.text = "Mood: %s (plants grow x%.2f)" % [Game.mood_name(), Game.mood_speed()]
 	# Variety only matters once there is more than one crop to grow.
-	_variety_label.visible = (Game.is_seed_unlocked("glowcap") or Game.is_seed_unlocked("honeybell")
-		or Game.is_seed_unlocked("beardberry"))
+	var seeds_owned := 0
+	for plant_id in Balance.PLANT_ORDER:
+		if Game.is_seed_unlocked(plant_id):
+			seeds_owned += 1
+	_variety_label.visible = seeds_owned > 1
 	if _variety_label.visible:
 		var names: Array = []
 		var soonest := INF
@@ -121,7 +124,10 @@ func _process(delta: float) -> void:
 	for i in _seed_labels.size():
 		var plant_id: String = Balance.PLANT_ORDER[i]
 		var label: Label = _seed_labels[i]
+		label.visible = true
 		if not Game.is_seed_unlocked(plant_id):
+			# Seeds 5 and up stay off the bar until you own them, to keep it short.
+			label.visible = i < 4
 			label.text = "%d  ???" % (i + 1)
 			label.modulate = Color(1.0, 1.0, 1.0, 0.4)
 		else:
@@ -404,7 +410,7 @@ func _build_hint_and_prompt() -> void:
 
 	var holder := CenterContainer.new()
 	holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	holder.offset_top = -190.0
+	holder.offset_top = -260.0
 	holder.offset_bottom = -90.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(holder)
@@ -426,7 +432,7 @@ func _build_seed_bar() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(panel)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 26)
+	row.add_theme_constant_override("separation", 18)
 	panel.add_child(row)
 	row.add_child(_make_label("Seeds:", 17, CREAM.darkened(0.2)))
 	for i in Balance.PLANT_ORDER.size():
@@ -555,4 +561,4 @@ func _controls_text() -> String:
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
 		+ "Place or pick up a chest: Q     Change a beetle's job: R\n"
-		+ "Choose seed: 1 2 3 4   Pause / free the mouse: Esc")
+		+ "Choose seed: 1 to 8   Pause / free the mouse: Esc")
