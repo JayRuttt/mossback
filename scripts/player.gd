@@ -8,6 +8,19 @@ const SPRINT_MULTIPLIER := 1.5
 const BOOTS_MULTIPLIER := 1.3
 const JUMP_SPEED := 9.5
 const GRAVITY := 24.0
+# --- How moving feels. These are the numbers to play with. ---
+const ACCELERATION := 55.0    # How quickly you get up to speed (bigger is snappier).
+const BRAKING := 50.0         # How quickly you stop when you let go of the keys.
+const AIR_CONTROL := 18.0     # How much you can steer while in the air.
+const FALL_GRAVITY := 34.0    # Falling is a bit quicker than rising, so jumps feel crisp.
+const COYOTE_TIME := 0.12     # You can still jump this long after walking off an edge.
+const JUMP_BUFFER := 0.12     # Pressing jump just before you land still counts.
+const JUMP_CUT := 0.45        # Let go of jump early and you keep this much upward speed.
+const CAMERA_FOLLOW := 16.0   # How tightly the camera follows you sideways (bigger is tighter).
+const CAMERA_FOLLOW_UP := 8.0 # The same for up and down. Softer, so jumps do not shake the view.
+const CAMERA_ZOOM_SPEED := 10.0
+const CAMERA_FOV := 65.0
+const SPRINT_FOV := 6.0       # The view widens by this much when you sprint.
 const MOUSE_SENSITIVITY := 0.003
 const REACH := 2.4            # How close you need to be to a soil patch.
 const HEIGHT := 1.45          # How tall the gardener stands, in metres.
@@ -42,6 +55,18 @@ var _model: Node3D            # the real character model (see characters.gd)
 var _anim: AnimationTree      # blends its animations: standing, walking, running, jumping
 var _action_anim: AnimationNodeAnimation
 var _air_blend := 0.0
+var _air_time := 0.0          # how long since your feet last touched the ground
+var _jump_wanted := 0.0       # counts down after jump is pressed
+var _jumping := false         # true from your own jump until you land
+var _can_cut_jump := false
+var _stretch := 0.0           # squash (below 0) and stretch (above 0) of the body
+var _stretch_speed := 0.0
+var _step := 0.0              # counts up to the next footstep
+var _camera_spot := Vector3.ZERO   # where the camera is looking, which trails the gardener
+var _camera_dip := 0.0        # the camera sinks a little when you land
+var _zoom := 9.0              # how far back the camera wants to be
+var _face_spot := Vector3.ZERO     # the thing you just used, to turn towards
+var _face_time := 0.0
 var _stack: Node3D
 var _stack_shown: Array = []
 var _action := {}
@@ -51,8 +76,12 @@ var _flight := {}             # filled in while a sneeze is carrying you through
 
 
 func _ready() -> void:
+	# The game works out movement 60 times a second. This setting lets the
+	# gardener glide between those steps, so it looks smooth on any screen.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	floor_max_angle = deg_to_rad(52.0)
 	floor_snap_length = 0.6
+	floor_constant_speed = true   # the same speed uphill and downhill
 	_build_body()
 	_build_camera()
 
@@ -64,14 +93,29 @@ func _physics_process(delta: float) -> void:
 	if is_flying():
 		_fly(delta)
 		return
-	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
+	var on_floor := is_on_floor()
+	if on_floor:
+		_air_time = 0.0
+		_jumping = false
+	else:
+		_air_time += delta
+		velocity.y -= (GRAVITY if velocity.y > 0.0 else FALL_GRAVITY) * delta
+		velocity.y = maxf(velocity.y, -45.0)
 
 	var input := Vector2.ZERO
+	_jump_wanted = maxf(0.0, _jump_wanted - delta)
 	if not frozen:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		if Input.is_action_just_pressed("jump") and is_on_floor():
-			velocity.y = JUMP_SPEED
+		# Jumping is forgiving: a press just before landing, or just after walking
+		# off an edge, still works.
+		if Input.is_action_just_pressed("jump"):
+			_jump_wanted = JUMP_BUFFER
+		if _jump_wanted > 0.0 and _air_time <= COYOTE_TIME and not _jumping:
+			_jump()
+		# Tap jump for a small hop, hold it for a full one.
+		if _can_cut_jump and velocity.y > 0.0 and not Input.is_action_pressed("jump"):
+			velocity.y *= JUMP_CUT
+			_can_cut_jump = false
 
 	# Move relative to where the camera is looking.
 	var direction := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, _camera_yaw.rotation.y)
@@ -80,10 +124,21 @@ func _physics_process(delta: float) -> void:
 		speed *= BOOTS_MULTIPLIER
 	if Input.is_action_pressed("sprint") and not frozen:
 		speed *= SPRINT_MULTIPLIER
-	var blend := minf(1.0, delta * (12.0 if is_on_floor() else 3.0))
-	velocity.x = lerpf(velocity.x, direction.x * speed, blend)
-	velocity.z = lerpf(velocity.z, direction.z * speed, blend)
+	# Speed up and slow down quickly but not instantly, so it has a little weight.
+	var moving := Vector2(velocity.x, velocity.z)
+	var wanted := Vector2(direction.x, direction.z) * speed
+	var rate := AIR_CONTROL
+	if on_floor:
+		rate = ACCELERATION if wanted.length() > 0.1 else BRAKING
+		if moving.dot(wanted) < 0.0:
+			rate *= 2.0    # turning right around is extra quick
+	moving = moving.move_toward(wanted, rate * delta)
+	velocity.x = moving.x
+	velocity.z = moving.y
+	var fall_speed := -velocity.y
 	move_and_slide()
+	if is_on_floor() and not on_floor and _air_time > 0.1:
+		_land(fall_speed)
 
 	# Fell out of the world somehow? Pop back onto the giant.
 	if global_position.y < -30.0 or global_position.length() > 400.0:
@@ -92,11 +147,51 @@ func _physics_process(delta: float) -> void:
 	_animate(delta, direction)
 
 
+func _jump() -> void:
+	velocity.y = JUMP_SPEED
+	_jumping = true
+	_can_cut_jump = true
+	_jump_wanted = 0.0
+	_stretch_speed = 3.5      # stretch tall for a moment
+	Effects.burst(main, global_position, Effects.DUST, 5, 1.8, 0.14, 0.25)
+	Sfx.play("jump", -14.0, 0.1)
+
+
+## Feet back on the ground. `fall_speed` is how fast you were coming down.
+func _land(fall_speed: float) -> void:
+	var hard := clampf(fall_speed / 22.0, 0.0, 1.0)
+	_stretch_speed = -(2.5 + 5.0 * hard)   # squash down
+	_camera_dip = 0.1 + 0.35 * hard
+	Effects.burst(main, global_position, Effects.DUST, 6 + int(9.0 * hard), 2.0 + 2.0 * hard, 0.16, 0.2)
+	Sfx.play("land", lerpf(-16.0, -7.0, hard), 0.1)
+
+
 func _animate(delta: float, direction: Vector3) -> void:
 	var ground_speed := Vector2(velocity.x, velocity.z).length()
+	_face_time -= delta
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target, minf(1.0, delta * 12.0))
+	elif _face_time > 0.0:
+		# Standing still and just used something: turn to look at it.
+		var to_it := _face_spot - global_position
+		if Vector2(to_it.x, to_it.z).length() > 0.3:
+			_visual.rotation.y = lerp_angle(_visual.rotation.y, atan2(-to_it.x, -to_it.z), minf(1.0, delta * 14.0))
+	# Squash and stretch: a springy wobble when you jump and land.
+	_stretch_speed += (-_stretch * 260.0 - _stretch_speed * 18.0) * delta
+	_stretch = clampf(_stretch + _stretch_speed * delta, -0.35, 0.35)
+	var tall := 1.0 + _stretch
+	_visual.scale = Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall))
+	# Footsteps, in time with the legs.
+	if is_on_floor() and ground_speed > 2.0:
+		_step += delta * clampf(ground_speed / RUN_ANIMATION_SPEED, 1.0, 2.4) / 0.4
+		if _step >= 1.0:
+			_step -= 1.0
+			Sfx.play("step", -19.0, 0.2)
+			if ground_speed > WALK_SPEED * 1.2:
+				Effects.burst(main, global_position, Effects.DUST, 2, 1.0, 0.13, 0.3)
+	else:
+		_step = 0.5
 	# Lean into a run a little.
 	_visual.rotation.x = lerpf(_visual.rotation.x, -ground_speed * 0.008, minf(1.0, delta * 8.0))
 	# The model's own animations. 0 is standing, 1 is walking, 2 is running.
@@ -125,14 +220,45 @@ func _unhandled_input(event: InputEvent) -> void:
 			deg_to_rad(-75.0), deg_to_rad(25.0))
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_spring.spring_length = maxf(3.0, _spring.spring_length - 1.0)
+			_zoom = maxf(3.0, _zoom - 1.5)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_spring.spring_length = minf(24.0, _spring.spring_length + 1.0)
+			_zoom = minf(24.0, _zoom + 1.5)
+
+
+## Moves the camera every frame. It trails a little behind the gardener, which
+## hides small bumps and makes moving feel smooth.
+func _follow_camera(delta: float) -> void:
+	var want := get_global_transform_interpolated().origin + Vector3(0.0, 1.5, 0.0)
+	if _camera_spot.distance_to(want) > 15.0:
+		_camera_spot = want    # moved a long way at once: do not drift after it
+	var side := 1.0 - exp(-CAMERA_FOLLOW * delta)
+	var up := 1.0 - exp(-(CAMERA_FOLLOW if is_flying() else CAMERA_FOLLOW_UP) * delta)
+	_camera_spot.x = lerpf(_camera_spot.x, want.x, side)
+	_camera_spot.z = lerpf(_camera_spot.z, want.z, side)
+	_camera_spot.y = lerpf(_camera_spot.y, want.y, up)
+	_camera_dip = lerpf(_camera_dip, 0.0, 1.0 - exp(-9.0 * delta))
+	_camera_yaw.global_position = _camera_spot - Vector3(0.0, _camera_dip, 0.0)
+	# Zooming glides instead of jumping, and sprinting widens the view a touch.
+	_spring.spring_length = lerpf(_spring.spring_length, _zoom, 1.0 - exp(-CAMERA_ZOOM_SPEED * delta))
+	var ground_speed := Vector2(velocity.x, velocity.z).length()
+	var rush := clampf((ground_speed - WALK_SPEED * 1.15) / (WALK_SPEED * 0.3), 0.0, 1.0)
+	camera.fov = lerpf(camera.fov, CAMERA_FOV + SPRINT_FOV * rush, 1.0 - exp(-5.0 * delta))
+
+
+## Puts the camera straight on the gardener, with no trailing. Used after the
+## gardener is moved somewhere else in one go.
+func snap_camera() -> void:
+	reset_physics_interpolation()
+	_camera_spot = global_position + Vector3(0.0, 1.5, 0.0)
+	_camera_dip = 0.0
+	if _camera_yaw:
+		_camera_yaw.global_position = _camera_spot
 
 
 # --------------------------------------------------------------- the E key --
 
 func _process(delta: float) -> void:
+	_follow_camera(delta)
 	_refresh_stack()
 	if frozen or is_flying():
 		prompt_text = ""
@@ -481,6 +607,7 @@ func _fly(delta: float) -> void:
 		_visual.rotation.x = 0.0
 		velocity = Vector3.ZERO
 		Sfx.play("plant", 0.0, 0.1)
+		_land(22.0)
 
 
 ## Bounces the player into the air, for when the giant jolts under their feet.
@@ -539,13 +666,20 @@ func _do_action() -> void:
 	var kind: String = _action.get("type", "none")
 	if ACTION_ANIMATIONS.has(kind):
 		play_action(ACTION_ANIMATIONS[kind])
+	if _action.has("tile"):
+		# Turn to face the patch, and kick up a little something.
+		_face_spot = garden.tile_position(_action["tile"])
+		_face_time = 0.6
 	match kind:
 		"plant":
-			Game.request_plant(actor_id, _action["tile"], selected_seed)
+			if Game.request_plant(actor_id, _action["tile"], selected_seed):
+				Effects.burst(main, _face_spot + Vector3(0.0, 0.2, 0.0), Effects.SOIL, 9, 2.6, 0.15)
 		"harvest":
-			Game.request_harvest(actor_id, _action["tile"])
+			if Game.request_harvest(actor_id, _action["tile"]):
+				Effects.burst(main, _face_spot + Vector3(0.0, 0.5, 0.0), Effects.LEAF, 10, 3.0, 0.15)
 		"water":
-			Game.request_water(actor_id, _action["tile"])
+			if Game.request_water(actor_id, _action["tile"]):
+				Effects.burst(main, _face_spot + Vector3(0.0, 0.6, 0.0), Effects.WATER, 12, 2.6, 0.1, 0.7)
 		"feed":
 			Game.request_feed(actor_id)
 		"store":
@@ -659,17 +793,20 @@ func _build_animations() -> void:
 
 
 func _build_camera() -> void:
+	# The camera is not glued to the gardener. It follows on its own every frame
+	# (see _follow_camera), which is why it is "top level".
 	_camera_yaw = Node3D.new()
-	_camera_yaw.position.y = 1.5
+	_camera_yaw.top_level = true
+	_camera_yaw.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera_yaw)
 	_spring = SpringArm3D.new()
-	_spring.spring_length = 9.0
+	_spring.spring_length = _zoom
 	_spring.margin = 0.4
 	_spring.rotation.x = deg_to_rad(-22.0)
 	_spring.add_excluded_object(get_rid())
 	_camera_yaw.add_child(_spring)
 	camera = Camera3D.new()
-	camera.fov = 65.0
+	camera.fov = CAMERA_FOV
 	camera.far = 1500.0
 	_spring.add_child(camera)
 	camera.make_current()
@@ -685,6 +822,7 @@ func _refresh_stack() -> void:
 	var carried := Game.inventory(actor_id)
 	if carried == _stack_shown:
 		return
+	var had := _stack_shown.size()
 	_stack_shown = carried.duplicate()
 	for child in _stack.get_children():
 		child.free()
@@ -693,3 +831,9 @@ func _refresh_stack() -> void:
 		item.position.y = i * 0.3
 		item.rotation.y = i * 1.1
 		_stack.add_child(item)
+		if i >= had:
+			# Something new on the pile: it pops into place.
+			item.scale = Vector3.ONE * 0.2
+			var pop := item.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+			pop.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			pop.tween_property(item, "scale", Vector3.ONE, 0.25)

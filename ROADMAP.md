@@ -208,7 +208,7 @@ loop is fun, so we are not polishing things that get cut.
 | 5.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
 | 5.4 | Settings menu (built) | Volume sliders, mouse sensitivity, fullscreen. |
 | 5.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
-| 5.6 | Smoother controls and camera | Jay asked for this (2026-12-15): the game should not feel cheap to move around in. Speeding up and slowing down smoothly, a forgiving jump, a camera that follows softly, small touches when you land. |
+| 5.6 | Smoother controls and camera (built) | Jay asked for this (2026-12-15): the game should not feel cheap to move around in. Speeding up and slowing down smoothly, a forgiving jump (tap for a hop, hold for a full jump), a camera that follows softly, smooth motion on fast screens, and small touches: dust and a squash when you land, footsteps, soil and leaves flying when you plant and pick. |
 
 **Finish line:** a screenshot and a 20-second clip that Jay would be happy to show a
 friend.
