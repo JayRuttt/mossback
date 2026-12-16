@@ -46,8 +46,8 @@ func _process(delta: float) -> void:
 	for person in _folk:
 		var home: Vector3 = GiantShape.VILLAGE_HUTS[person["home"]] * giant.size
 		var angle: float = _time * 0.5 + person["phase"]
-		person["node"].position = home + Vector3(cos(angle) * 3.2, 0.06 * absf(sin(_time * 7.0 + person["phase"])), sin(angle) * 3.2)
-		person["node"].rotation.y = -angle
+		person["node"].position = home + Vector3(cos(angle) * 3.2, 0.0, sin(angle) * 3.2)
+		person["node"].rotation.y = atan2(sin(angle), -cos(angle))   # facing the way they walk
 	var wanted: Dictionary = Game.village_request
 	if wanted.is_empty():
 		_board_label.text = "VILLAGE NOTICES"
@@ -69,9 +69,7 @@ func _add_hut(index: int) -> void:
 	Build.sphere(hut, 0.2, Color(1.0, 1.0, 1.0, 1.0), Vector3(0.7, 3.2, -0.3), Vector3.ONE, 0.0, 6)
 	_huts.append(hut)
 	# Each hut comes with one villager in a pointy hat.
-	var person := Node3D.new()
+	var person := Characters.make(["wizard", "bear", "knight"][index % 3], 1.2)
 	add_child(person)
-	Build.sphere(person, 0.3, roof.lightened(0.2), Vector3(0.0, 0.42, 0.0), Vector3(1.0, 1.3, 1.0))
-	Build.sphere(person, 0.22, Color(0.96, 0.8, 0.66), Vector3(0.0, 0.95, 0.0))
-	Build.cylinder(person, 0.0, 0.26, 0.5, roof.darkened(0.2), Vector3(0.0, 1.35, 0.0))
+	Characters.play(person, "Walking_A")
 	_folk.append({"node": person, "home": index, "phase": index * 2.1})

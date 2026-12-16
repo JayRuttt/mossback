@@ -7,6 +7,8 @@ const IRON := Color(0.28, 0.3, 0.34)
 const WOOD := Color(0.62, 0.44, 0.28)
 const HATS := {"baker": Color(1.0, 1.0, 1.0), "stewmaker": Color(0.85, 0.35, 0.3), "pickler": Color(0.45, 0.65, 0.35),
 	"feast": Color(0.9, 0.75, 0.3)}
+## Which character model each cook uses (see characters.gd).
+const COOK_MODELS := {"baker": "wizard", "stewmaker": "bear", "pickler": "knight", "feast": "wizard"}
 
 var giant: Node3D
 
@@ -23,8 +25,8 @@ func _process(delta: float) -> void:
 		var k: Dictionary = Game.kitchen(id)
 		model["root"].position = Game.kitchen_position(id) * giant.size
 		var busy: bool = not k["cooking"].is_empty()
-		# The cook bobs while it works, and the fire or brine glows.
-		model["cook"].position.y = 0.12 * absf(sin(_time * 6.0)) if busy else 0.0
+		# The cook fusses about while it works, and the fire or brine glows.
+		Characters.play(model["cook"], "Interact" if busy else "Idle")
 		model["glow"].visible = busy
 		var text: String = "%s\n%s" % [Balance.KITCHENS[id]["title"], Game.kitchen_status(id)]
 		if not k["ready"].is_empty():
@@ -73,13 +75,12 @@ func _make(id: String) -> Dictionary:
 			Build.cylinder(root, 0.5, 0.5, 0.9, WOOD.darkened(0.1), Vector3(-1.5, 0.45, -0.6))
 			glow = Build.cylinder(root, 0.95, 0.95, 0.06, Color(0.6, 0.8, 0.35), Vector3(0.0, 2.02, 0.0), 0.8)
 	# The cook, in a hat of its own colour.
-	var cook := Node3D.new()
+	var cook := Characters.make(COOK_MODELS.get(id, "wizard"), 1.3)
+	Characters.add_cook_hat(cook, HATS[id])
 	var holder := Node3D.new()
 	holder.position = Vector3(2.3, 0.0, 1.2)
+	holder.rotation.y = atan2(2.3, 1.2)   # facing the kitchen
 	root.add_child(holder)
 	holder.add_child(cook)
-	Build.sphere(cook, 0.3, Color(0.95, 0.93, 0.88), Vector3(0.0, 0.42, 0.0), Vector3(1.0, 1.3, 1.0))
-	Build.sphere(cook, 0.22, Color(0.96, 0.8, 0.66), Vector3(0.0, 0.95, 0.0))
-	Build.cylinder(cook, 0.2, 0.17, 0.4, HATS[id], Vector3(0.0, 1.32, 0.0))
 	var label := Build.label(root, "", Vector3(0.0, 4.3, 0.0), 38, Color(1.0, 0.95, 0.8))
 	return {"root": root, "label": label, "cook": cook, "glow": glow}

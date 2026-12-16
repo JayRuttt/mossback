@@ -10,6 +10,17 @@ const JUMP_SPEED := 9.5
 const GRAVITY := 24.0
 const MOUSE_SENSITIVITY := 0.003
 const REACH := 2.4            # How close you need to be to a soil patch.
+const HEIGHT := 1.45          # How tall the gardener stands, in metres.
+## The ground speed that the running animation looks right at. Above this the
+## animation is played faster.
+const RUN_ANIMATION_SPEED := 6.5
+## The arm animation that goes with each thing the E key can do.
+const ACTION_ANIMATIONS := {
+	"plant": "Interact", "harvest": "PickUp", "water": "Use_Item", "feed": "Throw",
+	"store": "Interact", "take": "Interact", "chute": "Throw", "bird": "Interact",
+	"kitchen_add": "Interact", "kitchen_take": "Interact", "village_give": "Interact",
+	"pot_add": "Throw", "pot_stir": "Interact", "pot_take": "Interact",
+}
 
 var actor_id: int = Game.PLAYER_ID
 var frozen := false           ## True during cutscenes and menus.
@@ -27,12 +38,14 @@ var camera: Camera3D
 var _camera_yaw: Node3D
 var _spring: SpringArm3D
 var _visual: Node3D
-var _feet: Array = []
+var _model: Node3D            # the real character model (see characters.gd)
+var _anim: AnimationTree      # blends its animations: standing, walking, running, jumping
+var _action_anim: AnimationNodeAnimation
+var _air_blend := 0.0
 var _stack: Node3D
 var _stack_shown: Array = []
 var _action := {}
 var _repeat_timer := 0.0
-var _walk_cycle := 0.0
 var _time := 0.0
 var _flight := {}             # filled in while a sneeze is carrying you through the air
 
@@ -84,15 +97,14 @@ func _animate(delta: float, direction: Vector3) -> void:
 	if direction.length() > 0.1:
 		var target := atan2(-direction.x, -direction.z)
 		_visual.rotation.y = lerp_angle(_visual.rotation.y, target, minf(1.0, delta * 12.0))
-	if is_on_floor() and ground_speed > 0.5:
-		_walk_cycle += delta * ground_speed * 1.6
-	# A bouncy waddle, with feet that take turns.
-	_visual.position.y = absf(sin(_walk_cycle)) * 0.08 if is_on_floor() else 0.0
-	_visual.rotation.x = lerpf(_visual.rotation.x, -ground_speed * 0.012, minf(1.0, delta * 8.0))
-	for i in _feet.size():
-		var swing := sin(_walk_cycle + i * PI)
-		_feet[i].position.z = swing * 0.18
-		_feet[i].position.y = 0.09 + maxf(0.0, swing) * 0.1
+	# Lean into a run a little.
+	_visual.rotation.x = lerpf(_visual.rotation.x, -ground_speed * 0.008, minf(1.0, delta * 8.0))
+	# The model's own animations. 0 is standing, 1 is walking, 2 is running.
+	_anim.set("parameters/move/blend_position", clampf(ground_speed / (WALK_SPEED * 0.5), 0.0, 2.0))
+	# Faster feet at higher speeds, so they slide as little as possible.
+	_anim.set("parameters/speed/scale", clampf(ground_speed / RUN_ANIMATION_SPEED, 1.0, 2.4))
+	_air_blend = move_toward(_air_blend, 0.0 if is_on_floor() else 1.0, delta * 6.0)
+	_anim.set("parameters/in_air/blend_amount", _air_blend)
 	# The stack of food on your head sways more the faster you go.
 	var sway := 0.01 + ground_speed * 0.004
 	for i in _stack.get_child_count():
@@ -510,8 +522,24 @@ func _place_or_pick_up_chest() -> void:
 		Game.request_place_chest(actor_id, spot, giant.size)
 
 
+## Waves the arms for an action (the legs carry on with whatever they were doing).
+func play_action(animation_name: String) -> void:
+	if _anim.get("parameters/action/active"):
+		return    # still busy with the last one
+	_action_anim.animation = animation_name
+	_anim.set("parameters/action/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+## A whole-body cheer, for big moments.
+func cheer() -> void:
+	_anim.set("parameters/cheer/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
 func _do_action() -> void:
-	match _action.get("type", "none"):
+	var kind: String = _action.get("type", "none")
+	if ACTION_ANIMATIONS.has(kind):
+		play_action(ACTION_ANIMATIONS[kind])
+	match kind:
 		"plant":
 			Game.request_plant(actor_id, _action["tile"], selected_seed)
 		"harvest":
@@ -559,36 +587,75 @@ func _build_body() -> void:
 
 	_visual = Node3D.new()
 	add_child(_visual)
-	var overalls := Color(0.3, 0.45, 0.75)
-	var skin := Color(0.96, 0.8, 0.66)
-	var straw := Color(0.93, 0.8, 0.45)
-	var dark := Color(0.2, 0.17, 0.17)
-	# Body
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.3
-	body_mesh.height = 0.95
-	var body := MeshInstance3D.new()
-	body.mesh = body_mesh
-	body.material_override = Build.mat(overalls)
-	body.position.y = 0.65
-	_visual.add_child(body)
-	Build.box(_visual, Vector3(0.36, 0.4, 0.2), Color(0.6, 0.4, 0.25), Vector3(0.0, 0.75, 0.3))  # backpack
-	# Head, face and straw hat
-	Build.sphere(_visual, 0.27, skin, Vector3(0.0, 1.35, 0.0))
-	Build.sphere(_visual, 0.04, dark, Vector3(-0.1, 1.4, -0.24), Vector3.ONE, 0.0, 6)
-	Build.sphere(_visual, 0.04, dark, Vector3(0.1, 1.4, -0.24), Vector3.ONE, 0.0, 6)
-	Build.sphere(_visual, 0.05, skin.darkened(0.12), Vector3(0.0, 1.33, -0.27), Vector3.ONE, 0.0, 6)
-	Build.cylinder(_visual, 0.5, 0.52, 0.04, straw, Vector3(0.0, 1.56, 0.0))
-	Build.cylinder(_visual, 0.2, 0.25, 0.2, straw, Vector3(0.0, 1.67, 0.0))
-	Build.cylinder(_visual, 0.255, 0.255, 0.06, Color(0.8, 0.3, 0.3), Vector3(0.0, 1.61, 0.0))
-	# Feet
-	for side in [-1.0, 1.0]:
-		var foot := Build.sphere(_visual, 0.13, dark, Vector3(0.15 * side, 0.09, 0.0), Vector3(1.0, 0.7, 1.4), 0.0, 8)
-		_feet.append(foot)
+	# The gardener is a real, animated model wearing our own straw hat.
+	_model = Characters.make("gardener", HEIGHT)
+	_visual.add_child(_model)
+	Characters.add_straw_hat(_model)
+	_build_animations()
 	# Whatever you carry is stacked on top of the hat.
 	_stack = Node3D.new()
-	_stack.position.y = 1.9
+	_stack.position.y = HEIGHT + 0.3
 	_visual.add_child(_stack)
+
+
+## Sets up how the model's animations mix. Standing, walking and running blend by
+## speed. Being in the air fades in a jump pose. On top of that, an "action" can
+## take over the arms and chest only, so you can plant and pick while you walk.
+func _build_animations() -> void:
+	var tree := AnimationNodeBlendTree.new()
+
+	var move := AnimationNodeBlendSpace1D.new()
+	move.min_space = 0.0
+	move.max_space = 2.0
+	move.sync = true
+	for entry in [["Idle", 0.0], ["Walking_A", 1.0], ["Running_A", 2.0]]:
+		var step := AnimationNodeAnimation.new()
+		step.animation = entry[0]
+		move.add_blend_point(step, entry[1], -1, entry[0])
+	tree.add_node("move", move)
+	tree.add_node("speed", AnimationNodeTimeScale.new())
+	tree.connect_node("speed", 0, "move")
+
+	var air := AnimationNodeAnimation.new()
+	air.animation = "Jump_Idle"
+	tree.add_node("air", air)
+	tree.add_node("in_air", AnimationNodeBlend2.new())
+	tree.connect_node("in_air", 0, "speed")
+	tree.connect_node("in_air", 1, "air")
+
+	# Actions are played at double speed (they are long) on the upper body only.
+	_action_anim = AnimationNodeAnimation.new()
+	_action_anim.animation = "Interact"
+	tree.add_node("action_anim", _action_anim)
+	tree.add_node("action_speed", AnimationNodeTimeScale.new())
+	tree.connect_node("action_speed", 0, "action_anim")
+	var action := AnimationNodeOneShot.new()
+	action.fadein_time = 0.08
+	action.fadeout_time = 0.2
+	action.filter_enabled = true
+	for bone in Characters.UPPER_BODY:
+		action.set_filter_path(NodePath("Rig/Skeleton3D:" + bone), true)
+	tree.add_node("action", action)
+	tree.connect_node("action", 0, "in_air")
+	tree.connect_node("action", 1, "action_speed")
+
+	var cheer_anim := AnimationNodeAnimation.new()
+	cheer_anim.animation = "Cheer"
+	tree.add_node("cheer_anim", cheer_anim)
+	var cheer_shot := AnimationNodeOneShot.new()
+	cheer_shot.fadein_time = 0.15
+	cheer_shot.fadeout_time = 0.3
+	tree.add_node("cheer", cheer_shot)
+	tree.connect_node("cheer", 0, "action")
+	tree.connect_node("cheer", 1, "cheer_anim")
+	tree.connect_node("output", 0, "cheer")
+
+	_anim = AnimationTree.new()
+	_anim.tree_root = tree
+	_model.get_node("Model").add_child(_anim)
+	_anim.anim_player = _anim.get_path_to(Characters.animation_player(_model))
+	_anim.active = true
+	_anim.set("parameters/action_speed/scale", 2.0)
 
 
 func _build_camera() -> void:
