@@ -176,6 +176,52 @@ func chest_position(index: int, giant_size: float) -> Vector3:
 	var chest: Dictionary = chests[index]
 	return Vector3(chest["x"], chest["y"], chest["z"]) * giant_size
 
+## What a soil patch is like: its region's traits plus any special ones of its own.
+func tile_traits(index: int) -> Array:
+	var traits: Array = Balance.REGIONS[tile_region(index)]["traits"].duplicate()
+	if not is_beard_tile(index) and index >= Balance.HEART_PLAINS_START:
+		traits.append_array(Balance.HEART_PLAINS_TRAITS)
+	return traits
+
+
+## How much faster or slower a plant grows on this patch because of what it is like.
+func place_speed(tile_index: int, plant_id: String) -> float:
+	var speed := 1.0
+	var traits := tile_traits(tile_index)
+	for trait_id in Balance.PLANTS[plant_id].get("likes", []):
+		if traits.has(trait_id):
+			speed *= Balance.PLACE_LIKE_SPEED
+	for trait_id in Balance.PLANTS[plant_id].get("hates", []):
+		if traits.has(trait_id):
+			speed *= Balance.PLACE_HATE_SPEED
+	return speed
+
+
+## A few plain words on how a plant feels about a patch, for the prompt.
+## For example "loves it here (shady, damp): grows x1.96".
+func place_feeling(tile_index: int, plant_id: String) -> String:
+	var traits := tile_traits(tile_index)
+	var liked: Array = []
+	var hated: Array = []
+	for trait_id in Balance.PLANTS[plant_id].get("likes", []):
+		if traits.has(trait_id):
+			liked.append(Balance.TRAIT_WORDS[trait_id])
+	for trait_id in Balance.PLANTS[plant_id].get("hates", []):
+		if traits.has(trait_id):
+			hated.append("too " + Balance.TRAIT_WORDS[trait_id])
+	var speed := place_speed(tile_index, plant_id)
+	if liked.is_empty() and hated.is_empty():
+		return ""
+	var mood := "likes it here"
+	if speed >= 1.8:
+		mood = "loves it here"
+	elif speed < 1.0:
+		mood = "sulks here"
+	elif not hated.is_empty():
+		mood = "is unsure here"
+	return "%s (%s): grows x%.1f" % [mood, ", ".join(liked + hated), speed]
+
+
 ## Which region a soil patch belongs to (see Balance.REGIONS).
 func tile_region(index: int) -> String:
 	return "beard" if is_beard_tile(index) else "back"
@@ -571,11 +617,7 @@ func _tick_garden(delta: float) -> void:
 			speed *= Balance.WATER_SPEED
 		speed *= 1.0 + Balance.FERTILITY_SPEED_BONUS * tile["fertility"]
 		speed *= mood_speed()
-		if is_beard_tile(i):
-			if tile["plant"] == "moss":
-				speed *= Balance.BEARD_MOSS_SPEED
-		elif i >= Balance.HEART_PLAINS_START:
-			speed *= Balance.HEART_PLAINS_SPEED
+		speed *= place_speed(i, tile["plant"])
 		tile["progress"] = minf(1.0, tile["progress"] + speed * delta)
 		if tile["progress"] >= 1.0:
 			tile_changed.emit(i)
@@ -860,12 +902,7 @@ func _away_grow_time(tile_index: int, plant_id: String) -> float:
 	var time: float = float(Balance.PLANTS[plant_id]["grow_time"])
 	if has_upgrade("sprinkler") or is_beard_tile(tile_index):
 		time /= Balance.WATER_SPEED
-	if is_beard_tile(tile_index):
-		if plant_id == "moss":
-			time /= Balance.BEARD_MOSS_SPEED
-	elif tile_index >= Balance.HEART_PLAINS_START:
-		time /= Balance.HEART_PLAINS_SPEED
-	return time
+	return time / place_speed(tile_index, plant_id)
 
 
 ## Wipes the save and starts again from bare rock.

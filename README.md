@@ -56,8 +56,13 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - It likes a varied diet. Feed it two or three different foods within a couple of
   minutes and every meal gives more growth.
 - After the first growth the stall sells a Beard Comb. It opens the Beard Forest, a
-  second garden on the ground beside the mouth. It is always damp, moss grows twice
-  as fast there, and Beardberries grow nowhere else.
+  second garden on the ground beside the mouth. It is always damp, and Beardberries
+  grow nowhere else.
+- Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
+  Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
+  about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in
+  the shade. Glowcaps wilt in the warmth. Stand on a patch to see how the seed in your
+  hand feels about it.
 - Every couple of minutes the giant hiccups. Every ripe plant is shaken loose and
   hops about for 25 seconds. Pick one while it is hopping to get an extra.
 - A long nose hair dangles to the ground beside the mouth. Tug it with E and the

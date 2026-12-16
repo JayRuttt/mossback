@@ -169,7 +169,7 @@ func _current_hint() -> String:
 	if stats["sold"] == 0 and not Game.has_upgrade("watering_can"):
 		return "It ate it! The stall in front of the mouth buys food. Sell some moss to buy a watering can."
 	if Game.is_final_stage():
-		return "The Heart Plains are open, between the sign and the shoulders. Plants grow faster there."
+		return "The Heart Plains are open, between the sign and the shoulders. They are warm: Honeybells love it."
 	if Game.stage == 0:
 		return "Feed the giant to fill the growth bar. Food is growth OR coins, your choice."
 	if Game.has_upgrade("beard_comb") and Game.tiles[Balance.BEARD_START]["fertility"] == 0.0 \
@@ -404,7 +404,7 @@ func _build_hint_and_prompt() -> void:
 
 	var holder := CenterContainer.new()
 	holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	holder.offset_top = -150.0
+	holder.offset_top = -190.0
 	holder.offset_bottom = -90.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(holder)
