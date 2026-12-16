@@ -94,23 +94,25 @@ func _process(delta: float) -> void:
 				patch["plant"] = null
 			patch["plant_id"] = tile["plant"]
 			if tile["plant"] != "":
-				var plant := PlantVisuals.make_plant(tile["plant"])
+				var plant := PlantVisuals.make_plant(tile["plant"], tile["progress"])
 				plant.position.y = 0.07
 				plant.rotation.y = i * 1.7
 				patch["root"].add_child(plant)
 				patch["plant"] = plant
 				patch["pop"] = 1.0   # a little "boing" so you can see it was planted
 
-		# Plants start tiny and swell as they grow. Ripe ones bounce to say "pick me".
+		# Plants go through four growth stages, from a sprout to ripe, with a
+		# little "boing" at each new stage. Ripe ones bounce to say "pick me".
 		if patch["plant"]:
 			var progress: float = tile["progress"]
-			var plant_scale := lerpf(0.35, 1.0, progress)
+			if PlantVisuals.set_growth(patch["plant"], progress):
+				patch["pop"] = maxf(patch["pop"], 0.6)
+			var plant_scale := PlantVisuals.growth_scale(progress)
 			patch["pop"] = maxf(0.0, patch["pop"] - delta * 2.5)
-			plant_scale *= 1.0 + 0.8 * patch["pop"]
+			plant_scale *= 1.0 + 0.4 * patch["pop"]
 			var squash := 1.0
 			if progress >= 1.0:
-				squash = 1.0 + 0.1 * sin(_time * 5.0 + i)
-				plant_scale = 1.1
+				squash = 1.0 + 0.07 * sin(_time * 5.0 + i)
 			patch["plant"].scale = Vector3(plant_scale / sqrt(squash), plant_scale * squash, plant_scale / sqrt(squash))
 			# A thirsty plant in dry soil droops until someone waters it.
 			if progress < 1.0 and tile["water"] <= 0.0 and Balance.PLANTS[tile["plant"]].get("thirsty", false):

@@ -203,7 +203,8 @@ loop is fun, so we are not polishing things that get cut.
 | # | Feature | What the player sees |
 | --- | --- | --- |
 | 5.1 | Real characters (built) | The gardener, the trader, the cooks and the villagers are real animated models from a free CC0 pack (KayKit). The gardener walks, runs, jumps and uses its arms when it plants, picks, waters and feeds. |
-| 5.1b | Real plants and scenery | Free CC0 models (Quaternius, KayKit) replace the shapes for the plants, trees, rocks, the stall, the village and the kitchens. |
+| 5.1b | Real plants (built) | All 20 plants are real models (Quaternius, CC0) repainted in our colours. Each has four growth stages, from a sprout to ripe, and the food you carry is a real model too. |
+| 5.1c | Real scenery | Free CC0 models replace the shapes for the trees, rocks, the stall, the village and the kitchens. |
 | 5.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
 | 5.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
 | 5.4 | Settings menu (built) | Volume sliders, mouse sensitivity, fullscreen. |

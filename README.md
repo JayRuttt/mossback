@@ -145,8 +145,9 @@ The game saves by itself. "Start over" in the pause menu wipes the save.
 
 ## Changing things
 
-Most things are made in code from simple shapes. The people (the gardener, the trader,
-the cooks and the villagers) are real 3D models in `assets/characters`.
+The people (the gardener, the trader, the cooks and the villagers) are real 3D models in
+`assets/characters`, and the plants are real models in `assets/crops`. The giant, the
+helpers and the buildings are still made in code from simple shapes.
 All the files are in the `scripts` folder, and each one starts with a plain-English note.
 
 - **`balance.gd`** is the one to play with first. The snore volume is in there too.
@@ -164,6 +165,6 @@ All the files are in the `scripts` folder, and each one starts with a plain-Engl
 
 ## Credits
 
-The code, the giant, the plants and the sound effects were made for this project. The
-character models are free CC0 assets by Kay Lousberg (KayKit). The full list is in
-[CREDITS.md](CREDITS.md).
+The code, the giant and the sound effects were made for this project. The character
+models are free CC0 assets by Kay Lousberg (KayKit) and the plant models are free CC0
+assets by Quaternius. The full list is in [CREDITS.md](CREDITS.md).
