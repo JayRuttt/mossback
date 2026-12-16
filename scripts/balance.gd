@@ -55,6 +55,69 @@ const PLANTS := {
 	},
 }
 const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry", "sunmelon", "dewcup", "pipberry", "humclover"]
+
+## Dishes from the cooking pot. "needs" is the two or three different plants that go
+## in (one of each per portion). A dish is worth far more than its plants were raw.
+## Raw worth for comparison is in the comment after each one.
+const DISHES := {
+	"glowmoss_soup": {
+		"name": "Glowmoss Soup", "needs": ["moss", "glowcap"], "growth": 15.0, "sell": 16,
+		"word": "soup", "color": Color(0.45, 0.85, 0.7),      # raw: 6
+	},
+	"honey_moss_cake": {
+		"name": "Honey Moss Cake", "needs": ["moss", "honeybell"], "growth": 45.0, "sell": 44,
+		"word": "cake", "color": Color(0.95, 0.75, 0.35),      # raw: 21
+	},
+	"beard_jam": {
+		"name": "Beard Jam", "needs": ["beardberry", "honeybell"], "growth": 70.0, "sell": 70,
+		"word": "jam", "color": Color(0.65, 0.3, 0.75),        # raw: 32
+	},
+	"forest_stew": {
+		"name": "Forest Stew", "needs": ["moss", "glowcap", "beardberry"], "growth": 45.0, "sell": 44,
+		"word": "stew", "color": Color(0.5, 0.45, 0.7),        # raw: 18
+	},
+	"pip_pie": {
+		"name": "Pip Pie", "needs": ["pipberry", "humclover"], "growth": 20.0, "sell": 16,
+		"word": "pie", "color": Color(0.9, 0.4, 0.45),         # raw: 6
+	},
+	"dew_tea": {
+		"name": "Clover Dew Tea", "needs": ["dewcup", "humclover"], "growth": 32.0, "sell": 30,
+		"word": "tea", "color": Color(0.6, 0.85, 0.95),        # raw: 14
+	},
+	"melon_feast": {
+		"name": "Melon Feast", "needs": ["sunmelon", "dewcup", "beardberry"], "growth": 250.0, "sell": 220,
+		"word": "a feast", "color": Color(1.0, 0.6, 0.3),      # raw: 99
+	},
+}
+const DISH_ORDER := ["glowmoss_soup", "honey_moss_cake", "forest_stew", "beard_jam", "pip_pie", "dew_tea", "melon_feast"]
+## The pot holds this many raw plants, of at most this many different kinds.
+const POT_CAPACITY := 24
+const POT_KINDS := 3
+## Cooking takes this long, plus a little for every extra portion.
+const POT_TIME := 4.0
+const POT_TIME_PER_PORTION := 1.0
+const POT_REACH := 3.6      # how close you stand to use the pot
+
+
+## Plants and dishes are both "items" you can carry, store, sell and feed.
+static func is_item(id: String) -> bool:
+	return PLANTS.has(id) or DISHES.has(id)
+
+static func is_dish(id: String) -> bool:
+	return DISHES.has(id)
+
+## The facts about an item (name, growth, sell...), whether it is a plant or a dish.
+static func item(id: String) -> Dictionary:
+	return DISHES[id] if DISHES.has(id) else PLANTS[id]
+
+static func item_name(id: String) -> String:
+	return item(id)["name"]
+
+## Every item id, plants first, for lists that show what is in a chest or a pot.
+static func item_order() -> Array:
+	return PLANT_ORDER + DISH_ORDER
+
+
 ## Each Hum Clover next to a patch makes it grow this much faster (two at most count).
 const NEIGHBOUR_HELP := 0.25
 const NEIGHBOUR_HELP_MAX := 2
@@ -174,6 +237,10 @@ const UPGRADES := {
 		"name": "Vine Chute", "cost": 220, "min_stage": 2,
 		"desc": "A slide from the giant's back to its mouth. Drop food in at the top and it rolls down by itself.",
 	},
+	"cooking_pot": {
+		"name": "Cooking Pot", "cost": 250, "min_stage": 2,
+		"desc": "A big pot beside the giant's mouth. Drop in two or three different plants and stir them into a dish worth far more.",
+	},
 	"pipberry_seeds": {
 		"name": "Pipberry Cuttings", "cost": 180, "min_stage": 2,
 		"desc": "A bush (press 7). Slow to start, then fruits again and again without replanting. Likes sun.",
@@ -214,7 +281,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute",
+	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]

@@ -10,6 +10,7 @@ const BUSH := Color(0.3, 0.55, 0.3)
 const HONEY := Color(0.98, 0.72, 0.2)
 const WHISKER := Color(0.88, 0.9, 0.82)
 const BEARDBERRY := Color(0.55, 0.35, 0.8)
+const BOWL := Color(0.62, 0.45, 0.3)
 const MELON := Color(0.98, 0.55, 0.25)
 const MELON_STRIPE := Color(0.95, 0.8, 0.3)
 const DEW := Color(0.5, 0.75, 0.98)
@@ -18,6 +19,8 @@ const CLOVER := Color(0.35, 0.7, 0.45)
 const CLOVER_BLOOM := Color(0.95, 0.75, 0.9)
 
 static func color_of(plant_id: String) -> Color:
+	if Balance.DISHES.has(plant_id):
+		return Balance.DISHES[plant_id]["color"]
 	match plant_id:
 		"glowcap":
 			return GLOWCAP
@@ -104,6 +107,13 @@ static func make_plant(plant_id: String) -> Node3D:
 ## One harvested item, small enough to carry.
 static func make_item(plant_id: String) -> Node3D:
 	var root := Node3D.new()
+	if Balance.DISHES.has(plant_id):
+		# Every dish is a little wooden bowl, filled with the dish's own colour.
+		var food: Color = Balance.DISHES[plant_id]["color"]
+		Build.cylinder(root, 0.3, 0.16, 0.2, BOWL, Vector3.ZERO)
+		Build.sphere(root, 0.26, food, Vector3(0.0, 0.1, 0.0), Vector3(1.0, 0.45, 1.0), 0.25, 10)
+		Build.sphere(root, 0.08, food.lightened(0.4), Vector3(0.08, 0.2, 0.04), Vector3.ONE, 0.3, 6)
+		return root
 	match plant_id:
 		"moss":
 			Build.sphere(root, 0.24, MOSS, Vector3.ZERO, Vector3(1.0, 0.75, 1.0), 0.0, 8)

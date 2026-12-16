@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 	_mood_fill.bg_color = Color(0.75, 0.45, 0.4).lerp(Color(0.98, 0.62, 0.68), Game.contentment)
 	_mood_label.text = "Mood: %s (plants grow x%.2f)" % [Game.mood_name(), Game.mood_speed()]
 	# Variety only matters once there is more than one crop to grow.
-	var seeds_owned := 0
+	var seeds_owned := 1 if Game.has_upgrade("cooking_pot") else 0
 	for plant_id in Balance.PLANT_ORDER:
 		if Game.is_seed_unlocked(plant_id):
 			seeds_owned += 1
@@ -85,9 +85,9 @@ func _process(delta: float) -> void:
 	if _variety_label.visible:
 		var names: Array = []
 		var soonest := INF
-		for plant_id in Balance.PLANT_ORDER:
+		for plant_id in Balance.item_order():
 			if Game.recent_foods.has(plant_id):
-				names.append(Balance.PLANTS[plant_id]["name"])
+				names.append(Balance.item_name(plant_id))
 				soonest = minf(soonest, Game.recent_foods[plant_id])
 		if Game.variety_bonus() > 1.0:
 			_variety_label.text = "Varied diet: +%d%% growth (%s, %ds)" % [
