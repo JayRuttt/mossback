@@ -193,7 +193,7 @@ func inventory(actor_id: int) -> Array:
 
 func capacity(actor_id: int) -> int:
 	if actor_id >= FIRST_BEETLE_ID:
-		return Balance.CARRY_BEETLE
+		return Balance.CARRY_BEETLE + Balance.BEETLE_CARRY_PER_PACK * upgrade_count("beetle_packs")
 	if has_upgrade("tower_pack"):
 		return Balance.CARRY_TOWER
 	if has_upgrade("basket"):

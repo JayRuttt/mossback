@@ -144,7 +144,7 @@ one. Automation should feel alive, not like a factory.
 | # | Feature | What the player sees |
 | --- | --- | --- |
 | 2.1 | Beetle jobs (built) | Tell each beetle what to do: pick, haul, or water. See what each one is carrying. |
-| 2.2 | Beetle upgrades | Faster beetles, bigger loads, and a beetle nest that shows your whole crew. |
+| 2.2 | Beetle upgrades (built) | Faster beetles, bigger loads, and a beetle nest that shows your whole crew. |
 | 2.3 | Seed birds | Birds that replant empty patches with a crop you choose per region. |
 | 2.4 | Vine chute | A slide from the back to the mouth. Drop food in at the top and it rolls down. The first piece of what becomes the conveyor system. |
 | 2.5 | Away progress | The garden keeps growing while the game is closed, up to a sensible limit. |
