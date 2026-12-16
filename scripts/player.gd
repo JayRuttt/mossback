@@ -157,6 +157,8 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("beetle_job"):
 			if at_pot:
 				Game.request_pot_stir(actor_id)
+			elif _at_board():
+				Game.request_village_skip(actor_id)
 			elif _at_hopper() and Game.has_upgrade("cooking_pot"):
 				Game.request_toggle_chute_target(actor_id)
 			elif main.beetles.listening >= 0:
@@ -259,6 +261,18 @@ func _find_action() -> Dictionary:
 			return {"type": "bird", "region": region, "text": "Tell the seed bird to sow: %s" % (
 				Balance.PLANTS[next]["name"] if next != "" else "nothing (rest)")}
 
+	# The village notice board?
+	if _at_board() and not Game.village_request.is_empty():
+		var wanted: Dictionary = Game.village_request
+		var have: int = Game.inventory(actor_id).count(wanted["item"])
+		var ask := "%s would like %d x %s (%d given). Pays %d coins." % [wanted["who"], wanted["need"],
+			Balance.item_name(wanted["item"]), wanted["given"], Game.village_reward()]
+		var more := "\n[R] ask for a different request"
+		if have > 0:
+			return {"type": "village_give", "text": "Hand over %d x %s\n%s%s" % [
+				mini(have, wanted["need"] - wanted["given"]), Balance.item_name(wanted["item"]), ask, more]}
+		return {"type": "none", "text": ask + more}
+
 	# The cooking pot?
 	if _at_pot():
 		return _pot_action()
@@ -278,6 +292,11 @@ func _find_action() -> Dictionary:
 	if here.distance_to(main.stall_position()) < 5.0:
 		return {"type": "shop", "text": "Trade with the tinyfolk"}
 	return {}
+
+
+func _at_board() -> bool:
+	return Game.village_size() > 0 and main.village != null \
+		and global_position.distance_to(main.village.board_position()) < Balance.VILLAGE_REACH
 
 
 func _at_hopper() -> bool:
@@ -479,6 +498,8 @@ func _do_action() -> void:
 			Game.request_chute(actor_id)
 		"bird":
 			Game.request_set_bird_crop(actor_id, _action["region"])
+		"village_give":
+			Game.request_village_give(actor_id)
 		"pot_add":
 			Game.request_pot_add(actor_id)
 		"pot_stir":

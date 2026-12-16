@@ -281,7 +281,7 @@ func _nearest_chest_with_room(beetle: Dictionary) -> int:
 	var best_distance := INF
 	for i in Game.chests.size():
 		var spot := Game.chest_position(i, giant.size)
-		if not _on_back(spot) or Game.chests[i]["items"].size() >= Balance.CHEST_CAPACITY:
+		if not _on_back(spot) or Game.chests[i]["items"].size() >= Game.chest_capacity():
 			continue
 		var distance: float = beetle["node"].position.distance_to(spot)
 		if distance < best_distance:

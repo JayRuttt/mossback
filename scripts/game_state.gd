@@ -48,6 +48,9 @@ var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. 
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
+var village_request: Dictionary = {}  ## What the villagers want: {"who", "item", "need", "given"}, or empty.
+var village_done: int = 0            ## How many village requests have been filled (the village's favour).
+var village_skip_wait: float = 0.0   ## Seconds until you may ask for a different request.
 var belts: Array = []                ## Vine belts: {"from": {"kind", "index"}, "to": {...}, "items": [{"item", "time_left"}], "wait", "blocked"}
 var chute_to_pot: bool = false       ## True when the vine chute drops food in the cooking pot instead of the mouth.
 var cook_dish: String = ""           ## The dish the tinyfolk cook has been told to make, or "".
@@ -89,6 +92,7 @@ func _process(delta: float) -> void:
 	_tick_pot(delta)
 	_tick_cook(delta)
 	_tick_belts(delta)
+	_tick_village(delta)
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
@@ -191,6 +195,12 @@ func mood_name() -> String:
 	return Balance.MOOD_NAMES[-1][1]
 
 ## Chests bought but not put down yet.
+func chest_capacity() -> int:
+	return Balance.BIG_CHEST_CAPACITY if has_upgrade("big_chests") else Balance.CHEST_CAPACITY
+
+func belt_max_length() -> float:
+	return Balance.BELT_MAX_LENGTH * (Balance.LONG_BELT_BONUS if has_upgrade("long_belts") else 1.0)
+
 func chests_in_pocket() -> int:
 	return upgrade_count("chest") - chests.size()
 
@@ -425,6 +435,8 @@ func sell_value(items: Array) -> int:
 	var total := 0
 	for plant_id in items:
 		total += int(Balance.item(plant_id)["sell"])
+	if has_upgrade("market_day"):
+		total = int(round(total * Balance.MARKET_DAY_BONUS))
 	return total
 
 
@@ -621,7 +633,7 @@ func request_store(actor_id: int, chest_index: int) -> int:
 	var bag := inventory(actor_id)
 	var items: Array = chests[chest_index]["items"]
 	var moved := 0
-	while not bag.is_empty() and items.size() < Balance.CHEST_CAPACITY:
+	while not bag.is_empty() and items.size() < chest_capacity():
 		items.append(bag.pop_back())
 		moved += 1
 	if moved > 0:
@@ -721,6 +733,8 @@ func request_buy(_actor_id: int, upgrade_id: String) -> bool:
 		return false
 	if stage < int(Balance.UPGRADES[upgrade_id]["min_stage"]):
 		return false
+	if village_done < int(Balance.UPGRADES[upgrade_id].get("favour", 0)):
+		return false
 	var needed: String = Balance.UPGRADES[upgrade_id].get("needs", "")
 	if needed != "" and not has_upgrade(needed):
 		toast.emit("You need the %s first." % Balance.UPGRADES[needed]["name"])
@@ -811,6 +825,92 @@ func _tick_mood(delta: float) -> void:
 
 
 ## Food in the vine chute rolls down, and is eaten when it reaches the bottom.
+# ------------------------------------------------------------------ village --
+
+## How many huts the village has. It grows with the giant.
+func village_size() -> int:
+	return Balance.VILLAGE_HUTS[mini(stage, Balance.VILLAGE_HUTS.size() - 1)]
+
+
+## Coins the villagers pay when the whole request has been handed over.
+func village_reward() -> int:
+	if village_request.is_empty():
+		return 0
+	var each: int = int(Balance.item(village_request["item"])["sell"])
+	return int(round(each * int(village_request["need"]) * Balance.VILLAGE_PAY))
+
+
+## Thinks up a new request: something the player can already grow or cook.
+func _new_village_request() -> void:
+	var options: Array = []
+	for plant_id in Balance.PLANT_ORDER:
+		if is_seed_unlocked(plant_id):
+			options.append(plant_id)
+	for dish_id in known_dishes:
+		options.append(dish_id)
+		options.append(dish_id)   # dishes come up twice as often as any one plant
+	var item_id: String = options.pick_random()
+	if not village_request.is_empty() and options.size() > 1:
+		while item_id == village_request["item"]:
+			item_id = options.pick_random()
+	# Cheap things are wanted by the armful, dear things by the handful.
+	var worth: float = float(Balance.item(item_id)["sell"])
+	var need := clampi(int(round(60.0 / maxf(worth, 1.0))), 2, 12)
+	if Balance.is_dish(item_id):
+		need = clampi(need, 2, 4)
+	village_request = {"who": Balance.VILLAGER_NAMES.pick_random(), "item": item_id, "need": need, "given": 0}
+	changed.emit()
+
+
+## Hands over whatever the actor carries that the villagers asked for.
+func request_village_give(actor_id: int) -> int:
+	if village_request.is_empty():
+		return 0
+	var bag := inventory(actor_id)
+	var given := 0
+	while village_request["given"] < village_request["need"] and bag.has(village_request["item"]):
+		bag.erase(village_request["item"])
+		village_request["given"] += 1
+		given += 1
+	if given == 0:
+		return 0
+	if village_request["given"] >= village_request["need"]:
+		var reward := village_reward()
+		coins += reward
+		village_done += 1
+		toast.emit("%s is delighted! +%d coins. Requests filled: %d." % [village_request["who"], reward, village_done])
+		for id in Balance.UPGRADE_ORDER:
+			if int(Balance.UPGRADES[id].get("favour", 0)) == village_done:
+				toast.emit("The villagers brought something new to the stall: %s." % Balance.UPGRADES[id]["name"])
+		Sfx.play("coin")
+		_new_village_request()
+	elif actor_id == PLAYER_ID:
+		Sfx.play("harvest")
+	changed.emit()
+	return given
+
+
+## Asks the villagers for a different request, if you have not asked too lately.
+func request_village_skip(actor_id: int) -> bool:
+	if village_size() <= 0 or village_request.is_empty():
+		return false
+	if village_skip_wait > 0.0:
+		if actor_id == PLAYER_ID:
+			toast.emit("The villagers are still making up their minds. Ask again in %d seconds." % int(ceil(village_skip_wait)))
+		return false
+	village_skip_wait = Balance.VILLAGE_SKIP_WAIT
+	_new_village_request()
+	if actor_id == PLAYER_ID:
+		Sfx.play("click")
+	return true
+
+
+func _tick_village(delta: float) -> void:
+	village_skip_wait = maxf(0.0, village_skip_wait - delta)
+	if village_size() > 0 and village_request.is_empty():
+		_new_village_request()
+
+
 # -------------------------------------------------------------- vine belts --
 
 func belts_in_pocket() -> int:
@@ -875,8 +975,8 @@ func request_add_belt(actor_id: int, from: Dictionary, to: Dictionary) -> bool:
 		problem = "There is already a belt starting here."
 	elif to.get("kind", "") == "chute" and not has_upgrade("vine_chute"):
 		problem = "There is no vine chute yet."
-	elif belt_point(from).distance_to(belt_point(to)) > Balance.BELT_MAX_LENGTH:
-		problem = "Too far: a belt reaches %d metres. Use the vine chute to get down from the back." % int(Balance.BELT_MAX_LENGTH)
+	elif belt_point(from).distance_to(belt_point(to)) > belt_max_length():
+		problem = "Too far: a belt reaches %d metres. Use the vine chute to get down from the back." % int(belt_max_length())
 	if problem != "":
 		if actor_id == PLAYER_ID:
 			toast.emit(problem)
@@ -952,7 +1052,7 @@ func _belt_accepts(belt: Dictionary, item_id: String, sending: bool) -> bool:
 			return _pot_accepts(item_id, _heading_for_pot() if sending else [])
 		"chest":
 			var riding: int = belt["items"].size() if sending else 0
-			return chests[to["index"]]["items"].size() + riding < Balance.CHEST_CAPACITY
+			return chests[to["index"]]["items"].size() + riding < chest_capacity()
 		"chute":
 			return has_upgrade("vine_chute")
 	return true
@@ -1382,6 +1482,9 @@ func _new_game_data() -> void:
 	beetle_jobs = []
 	bird_crops = {}
 	chute_items = []
+	village_request = {}
+	village_done = 0
+	village_skip_wait = 0.0
 	belts = []
 	cook_dish = ""
 	chute_to_pot = false
@@ -1418,6 +1521,8 @@ func save_game() -> void:
 		"beetle_jobs": beetle_jobs,
 		"bird_crops": bird_crops,
 		"chute_items": chute_items,
+		"village_request": village_request,
+		"village_done": village_done,
 		"belts": belts,
 		"chute_to_pot": chute_to_pot,
 		"cook_dish": cook_dish,
@@ -1499,6 +1604,11 @@ func load_game() -> void:
 	for dish_id in data.get("known_dishes", []):
 		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
 			known_dishes.append(str(dish_id))
+	village_done = int(data.get("village_done", 0))
+	var wanted: Dictionary = data.get("village_request", {})
+	if Balance.is_item(wanted.get("item", "")):
+		village_request = {"who": str(wanted.get("who", "A villager")), "item": str(wanted["item"]),
+			"need": int(wanted.get("need", 3)), "given": int(wanted.get("given", 0))}
 	chute_to_pot = bool(data.get("chute_to_pot", false))
 	cook_dish = str(data.get("cook_dish", ""))
 	if not Balance.DISHES.has(cook_dish):

@@ -10,6 +10,7 @@ const BIRDS_SCRIPT := preload("res://scripts/birds.gd")
 const CHUTE_SCRIPT := preload("res://scripts/chute.gd")
 const POT_SCRIPT := preload("res://scripts/pot.gd")
 const BELTS_SCRIPT := preload("res://scripts/belts.gd")
+const VILLAGE_SCRIPT := preload("res://scripts/village.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -21,6 +22,7 @@ var birds: Node3D
 var chute: Node3D
 var pot: Node3D
 var belts: Node3D
+var village: Node3D
 var hud: CanvasLayer
 
 var _stall: Node3D
@@ -95,6 +97,11 @@ func _ready() -> void:
 	belts.name = "Belts"
 	belts.giant = giant
 	add_child(belts)
+
+	village = VILLAGE_SCRIPT.new()
+	village.name = "Village"
+	village.giant = giant
+	add_child(village)
 
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0
