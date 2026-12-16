@@ -646,6 +646,33 @@ const LONG_BELT_BONUS := 1.5
 const MARKET_DAY_BONUS := 1.5
 
 
+# ---------------------------------------------------------------- seed bank --
+# Golden seeds are earned when the giant wakes up. They buy things you keep
+# for every garden after that, even after "Start a new garden".
+
+## Golden seeds for waking the giant, plus one per recipe found and one per
+## so many tinyfolk requests done.
+const BANK_SEEDS_PER_WAKE := 10
+const BANK_REQUESTS_PER_SEED := 5
+
+## "costs" has one price per level. "amount" is what one level gives.
+const BANK_UPGRADES := {
+	"pocket_money": {"name": "Pocket Money", "costs": [3, 6, 10], "amounts": [60, 200, 500],
+		"desc": "Every new garden starts with coins in your pocket: 60, then 200, then 500."},
+	"green_thumb": {"name": "Green Thumb", "costs": [5, 9, 14], "amount": 0.1,
+		"desc": "Every plant grows 10% faster, per level."},
+	"big_appetite": {"name": "Big Appetite", "costs": [5, 9, 14], "amount": 0.1,
+		"desc": "Everything the giant eats gives 10% more growth, per level."},
+	"deep_pockets": {"name": "Deep Pockets", "costs": [4, 8], "amount": 2,
+		"desc": "You carry 2 more things, per level."},
+	"old_friend": {"name": "Old Friend", "costs": [8], "amount": 1,
+		"desc": "A beetle remembers you. Every new garden starts with one helper beetle."},
+	"family_cookbook": {"name": "Family Cookbook", "costs": [10], "amount": 1,
+		"desc": "You remember every recipe you have ever found. New gardens start with them in the book."},
+}
+const BANK_ORDER := ["pocket_money", "green_thumb", "big_appetite", "deep_pockets", "old_friend", "family_cookbook"]
+
+
 # --------------------------------------------------------------- vine belts --
 const BELT_SPEED := 4.0       # metres per second that food rides along a belt
 const BELT_INTERVAL := 1.5    # seconds between one item setting off and the next

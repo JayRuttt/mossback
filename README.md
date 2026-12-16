@@ -108,6 +108,11 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   up, stands, and walks off down the valley with your garden on its back. An ending
   screen shows your numbers. You can keep the garden (the giant comes back for a nap)
   or start a new one.
+- Waking the giant pays golden seeds: 10, plus one for every recipe you found and one
+  for every five tinyfolk requests. Spend them in the Seed Bank (a button on the ending
+  screen and, after your first wake, on the title screen) on things you keep in every
+  garden: starting coins, faster plants, more growth per bite, bigger pockets, a beetle
+  from the start, and a cookbook that remembers your recipes.
 - The pause menu (Esc) has settings: volume, how loud the snoring is, mouse speed,
   flipping the mouse up and down, and fullscreen. They are remembered, and "Start
   over" does not reset them.
