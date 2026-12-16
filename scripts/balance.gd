@@ -260,6 +260,9 @@ const NEIGHBOUR_HELP_MAX := 2
 
 ## Growth needed to finish each stage. When a stage fills, the giant stirs and grows.
 const STAGE_GOALS := [24.0, 400.0, 5000.0, 30000.0]
+## After the last stage there is one more, very long bar. Fill it and the giant
+## wakes up, which is the end of a run.
+const WAKE_GOAL := 150000.0
 ## How big the giant is at each stage (1.0 = starting size).
 const STAGE_SCALE := [1.0, 1.08, 1.17, 1.3, 1.42]
 const STAGE_NAMES := ["Fast asleep", "Twitchy", "Yawning", "Stirring", "Rolled over"]

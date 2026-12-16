@@ -21,6 +21,7 @@ signal beetle_job_changed(beetle_index: int)
 signal sneezed(actor_id: int)      ## The giant sneezed and sent this actor flying to the garden.
 signal hiccuped(loosened: int)     ## The giant hiccuped and shook this many ripe plants loose.
 signal dish_cooked(dish_id: String, portions: int, is_new: bool)
+signal woke                        ## The last bar is full: the giant wakes up.
 signal game_reset
 
 const SAVE_PATH := "user://mossback_save.json"
@@ -47,6 +48,9 @@ var craving_streak: int = 0         ## Cravings met in a row.
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
+var woken := false                   ## True once the giant has woken up in this garden.
+var play_seconds: float = 0.0        ## How long this garden has been played.
+var skip_title := false              ## Set to go straight back into the garden after a reload.
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
@@ -98,6 +102,7 @@ func _process(delta: float) -> void:
 	_tick_belts(delta)
 	_tick_village(delta)
 	_tick_kitchens(delta)
+	play_seconds += delta
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
@@ -162,7 +167,7 @@ func is_final_stage() -> bool:
 
 func stage_goal() -> float:
 	if is_final_stage():
-		return 0.0
+		return Balance.WAKE_GOAL
 	return Balance.STAGE_GOALS[stage]
 
 func giant_scale() -> float:
@@ -731,6 +736,11 @@ func request_feed(actor_id: int) -> float:
 	if stage != stage_before:
 		stage_changed.emit(stage)
 		save_game()
+	# The very last bar: fill it and the giant wakes up.
+	if is_final_stage() and not woken and growth >= Balance.WAKE_GOAL:
+		woken = true
+		save_game()
+		woke.emit()
 	changed.emit()
 	return gained
 
@@ -1760,6 +1770,8 @@ func _new_game_data() -> void:
 	coins = 0
 	growth = 0.0
 	stage = 0
+	woken = false
+	play_seconds = 0.0
 	upgrades = {}
 	inventories = {}
 	craving = ""
@@ -1803,6 +1815,8 @@ func save_game() -> void:
 		"coins": coins,
 		"growth": growth,
 		"stage": stage,
+		"woken": woken,
+		"play_seconds": play_seconds,
 		"upgrades": upgrades,
 		"tiles": tiles,
 		"stats": stats,
@@ -1850,6 +1864,8 @@ func load_game() -> void:
 		if Balance.is_item(plant_id):
 			recent_foods[plant_id] = float(data["recent_foods"][plant_id])
 	stage = clampi(int(data.get("stage", 0)), 0, Balance.STAGE_GOALS.size())
+	woken = bool(data.get("woken", false)) and is_final_stage()
+	play_seconds = float(data.get("play_seconds", 0.0))
 	for id in data.get("upgrades", {}):
 		if Balance.UPGRADES.has(id):
 			upgrades[id] = int(data["upgrades"][id])
@@ -2003,7 +2019,7 @@ func apply_away_time(seconds: float) -> void:
 
 	var waiting := false
 	if fed_growth > 0.0:
-		if not is_final_stage():
+		if not woken:
 			var room := maxf(0.0, stage_goal() - 1.0 - growth)
 			if fed_growth > room:
 				fed_growth = room
@@ -2043,6 +2059,14 @@ func _has_waterer() -> bool:
 
 
 ## Wipes the save and starts again from bare rock.
+## How long this garden has been played, in words.
+func play_time_text() -> String:
+	var minutes := int(play_seconds / 60.0)
+	if minutes < 60:
+		return "%d minutes" % minutes
+	return "%d hours %d minutes" % [minutes / 60, minutes % 60]
+
+
 func reset_game() -> void:
 	_new_game_data()
 	if FileAccess.file_exists(SAVE_PATH):

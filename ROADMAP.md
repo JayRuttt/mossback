@@ -217,7 +217,7 @@ friend.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 6.1 | The wake | Fill the final stage and the giant stands up and walks away. |
+| 6.1 | The wake (built) | Fill the final stage and the giant stands up and walks away. |
 | 6.2 | Seed Bank | Permanent upgrades you keep between runs. |
 | 6.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
 | 6.4 | Late crops | Four rare plants unlocked through the Seed Bank, so later runs have new things to grow. |

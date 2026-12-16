@@ -36,6 +36,9 @@ var _shop_coins: Label
 var _shop_list: VBoxContainer
 var _menu: PanelContainer
 var _start: PanelContainer
+var _ending: PanelContainer
+var _ending_text: Label
+var _fade: ColorRect
 var _banner: Label
 var _status_box: Control
 var _shown_growth := 0.0
@@ -55,6 +58,7 @@ func _ready() -> void:
 	_build_shop()
 	_build_book()
 	_build_menu()
+	_build_ending()
 	_build_start_screen()
 	Game.toast.connect(show_toast)
 	Game.changed.connect(_refresh_shop)
@@ -65,11 +69,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# Status panel
-	_stage_label.text = "The giant: %s" % Balance.STAGE_NAMES[Game.stage]
-	if Game.is_final_stage():
+	_stage_label.text = "The giant: %s" % ("Awake, and napping again" if Game.woken else Balance.STAGE_NAMES[Game.stage])
+	if Game.woken:
 		_growth_bar.max_value = 1.0
 		_growth_bar.value = 1.0
-		_growth_label.text = "End of the prototype! Extra growth so far: %d" % int(Game.growth)
+		_growth_label.text = "It woke up! Extra growth since: %d" % int(Game.growth - Balance.WAKE_GOAL)
 	else:
 		_shown_growth = lerpf(_shown_growth, Game.growth, minf(1.0, delta * 4.0))
 		_growth_bar.max_value = Game.stage_goal()
@@ -202,8 +206,10 @@ func _current_hint() -> String:
 		return "Pick some ripe moss with E."
 	if stats["sold"] == 0 and not Game.has_upgrade("watering_can"):
 		return "It ate it! The stall in front of the mouth buys food. Sell some moss to buy a watering can."
+	if Game.woken:
+		return "The giant has been for its walk and come back for a nap. The garden is yours to enjoy."
 	if Game.is_final_stage():
-		return "The Heart Plains are open, between the sign and the shoulders. They are warm: Honeybells love it."
+		return "This is the last, longest bar. Fill it and the giant wakes up. Feasts and cravings are the fast way."
 	if Game.stage == 0:
 		return "Feed the giant to fill the growth bar. Food is growth OR coins, your choice."
 	if Game.has_upgrade("beard_comb") and Game.tiles[Balance.BEARD_START]["fertility"] == 0.0 \
@@ -239,7 +245,7 @@ func set_cutscene(active: bool) -> void:
 func show_stage_banner() -> void:
 	var extra := "More of its back is open for planting. The stall has new stock."
 	if Game.is_final_stage():
-		extra = "It rolled over! The Belly Wetland is uncovered,\non the ground beside its right side. Thank you for playing this far!"
+		extra = "It rolled over! The Belly Wetland is uncovered,\non the ground beside its right side. One more big bar and it wakes up."
 	elif Game.stage == 3:
 		extra = "The first stir! The Heart Plains are open."
 	show_banner("The giant grew!  It is now: %s\n%s" % [Balance.STAGE_NAMES[Game.stage], extra], 4.2)
@@ -425,6 +431,65 @@ func _close_menu() -> void:
 	_menu.visible = false
 	player.frozen = _in_cutscene
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Fades the whole screen to white (1) or back to clear (0). Wait for it with await.
+func fade(alpha: float, seconds: float) -> void:
+	_fade.visible = true
+	var tween := _fade.create_tween()
+	tween.tween_property(_fade, "color:a", alpha, seconds)
+	await tween.finished
+	_fade.visible = alpha > 0.0
+
+
+## The ending screen, shown after the giant has walked away.
+func show_ending() -> void:
+	var stats: Dictionary = Game.stats
+	_ending_text.text = ("It stretched, said good morning, and went for a walk with your garden on its back.\n\n"
+		+ "Time in the garden: %s\n" % Game.play_time_text()
+		+ "Plants picked: %d\n" % int(stats["harvested"])
+		+ "Mouthfuls fed: %d\n" % int(stats["fed"])
+		+ "Recipes found: %d of %d\n" % [Game.known_dishes.size(), Balance.DISH_ORDER.size() + Balance.FEAST_ORDER.size()]
+		+ "Requests done for the tinyfolk: %d" % Game.village_done)
+	_ending.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _build_ending() -> void:
+	_fade = ColorRect.new()
+	_fade.color = Color(1.0, 1.0, 1.0, 0.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.visible = false
+	_root.add_child(_fade)
+	_ending = _make_panel(Color(0.98, 0.95, 0.86, 0.96), 30)
+	_centered(_ending)
+	_ending.visible = false
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_ending.add_child(box)
+	var title := _make_label("The giant woke up!", 44, GREEN.darkened(0.25))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	_ending_text = _make_label("", 19, BROWN)
+	_ending_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_ending_text)
+	box.add_child(HSeparator.new())
+	var stay := Button.new()
+	stay.name = "Stay"
+	stay.text = "Keep this garden (the giant comes back for a nap)"
+	stay.custom_minimum_size = Vector2(0.0, 48.0)
+	stay.pressed.connect(func():
+		Game.skip_title = true
+		Game.save_game()
+		get_tree().reload_current_scene())
+	box.add_child(stay)
+	var again := Button.new()
+	again.name = "Again"
+	again.text = "Start a new garden (erases this one)"
+	again.custom_minimum_size = Vector2(0.0, 48.0)
+	again.pressed.connect(func(): Game.reset_game())
+	box.add_child(again)
 
 
 func _start_game() -> void:
@@ -726,6 +791,10 @@ func _build_start_screen() -> void:
 	box.add_child(button)
 	player.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if Game.skip_title:
+		# Coming back from the ending: straight into the garden.
+		Game.skip_title = false
+		_start_game.call_deferred()
 
 
 func _controls_text() -> String:

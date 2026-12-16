@@ -66,6 +66,11 @@ func rebuild() -> void:
 		_patches.append(patch)
 
 
+## The node that holds one patch and whatever grows in it.
+func patch_root(index: int) -> Node3D:
+	return _patches[index]["root"]
+
+
 func tile_position(index: int) -> Vector3:
 	return _patches[index]["root"].position
 
