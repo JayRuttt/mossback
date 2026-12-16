@@ -23,7 +23,7 @@ func _process(_delta: float) -> void:
 		model["root"].position = Game.chest_position(i, giant.size)
 		var items: Array = chest["items"]
 		# The lid lifts a little the fuller the chest is.
-		var fullness := float(items.size()) / Balance.CHEST_CAPACITY
+		var fullness := float(items.size()) / Game.chest_capacity()
 		model["lid"].rotation_degrees.x = -50.0 * fullness
 		model["label"].text = _contents_text(items)
 
@@ -36,7 +36,7 @@ func _contents_text(items: Array) -> String:
 		var count := items.count(plant_id)
 		if count > 0:
 			lines.append("%s x%d" % [Balance.item_name(plant_id), count])
-	return "%s\n%d / %d" % [", ".join(lines), items.size(), Balance.CHEST_CAPACITY]
+	return "%s\n%d / %d" % [", ".join(lines), items.size(), Game.chest_capacity()]
 
 
 func _make_chest() -> Dictionary:

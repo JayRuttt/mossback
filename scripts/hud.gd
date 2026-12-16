@@ -377,6 +377,13 @@ func _refresh_shop() -> void:
 				var teaser := _make_label("More stock arrives when the giant grows...", 16, BROWN.lightened(0.3))
 				_shop_list.add_child(teaser)
 			continue
+		var favour := int(info.get("favour", 0))
+		if Game.village_done < favour:
+			var wait := _make_label("The villagers will bring something new once you have filled %d more of their requests." % (
+				favour - Game.village_done), 15, BROWN.lightened(0.3))
+			wait.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_shop_list.add_child(wait)
+			break   # one teaser is enough
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var text_box := VBoxContainer.new()

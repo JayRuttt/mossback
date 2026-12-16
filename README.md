@@ -85,6 +85,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - After the first stir there is one more growth: the giant rolls over in its sleep
   and uncovers the Belly Wetland, twelve patches on the ground beside its right
   side. The wetland is sunny and always wet, so thirsty plants love it.
+- A tinyfolk village grows beside the stall as the giant grows. Its notice board
+  asks for one thing at a time. Bring it and press E for three times the stall
+  price. Filled requests make the villagers bring new things to the stall.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

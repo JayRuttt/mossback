@@ -372,6 +372,20 @@ const UPGRADES := {
 		"cost_growth": 2.0, "max": 4,
 		"desc": "Press Q to put it down anywhere. Holds 40 crops, so you can save food for a craving.",
 	},
+	# ---- Things the villagers bring to the stall once you have helped them.
+	# "favour" is how many village requests you must have filled first.
+	"big_chests": {
+		"name": "Carpenter's Chests", "cost": 300, "min_stage": 2, "favour": 2,
+		"desc": "The village carpenter rebuilds your chests. Every chest holds 80 instead of 40.",
+	},
+	"long_belts": {
+		"name": "Rope-maker's Vines", "cost": 450, "min_stage": 2, "favour": 4,
+		"desc": "Stronger vine from the rope-maker. Belts reach half as far again.",
+	},
+	"market_day": {
+		"name": "Market Day", "cost": 700, "min_stage": 2, "favour": 6,
+		"desc": "The village holds a weekly market. Everything you sell at the stall earns half as much again.",
+	},
 	"sprinkler": {
 		"name": "Dew Sprinklers", "cost": 600, "min_stage": 3,
 		"desc": "Every patch stays watered forever. No more watering by hand.",
@@ -383,6 +397,7 @@ const UPGRADE_ORDER := [
 	"pepperpod_seeds", "doughroot_seeds", "fizzcap_spores", "sugarreed_seeds",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
+	"big_chests", "long_belts", "market_day",
 ]
 
 
@@ -445,6 +460,20 @@ const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its cro
 # --------------------------------------------------------------- vine chute --
 const CHUTE_TIME := 7.0     # seconds food takes to roll from the back to the mouth
 const CHUTE_REACH := 3.0
+
+
+# ------------------------------------------------------------------ village --
+## The tinyfolk village beside the stall. It appears at this stage and gains huts
+## as the giant grows. Villagers post one request at a time on the notice board.
+const VILLAGE_STAGE := 2
+const VILLAGE_HUTS := [0, 0, 2, 4, 6]      # huts at each giant stage
+const VILLAGE_PAY := 3.0                   # a request pays this many times the stall price
+const VILLAGE_SKIP_WAIT := 45.0            # seconds before you can ask for another request again
+const VILLAGE_REACH := 4.0                 # how close you stand to the notice board
+const VILLAGER_NAMES := ["Mayor Pip", "Nan Thimble", "Old Burr", "Dot the Baker", "Captain Acorn", "Little Fen"]
+const BIG_CHEST_CAPACITY := 80
+const LONG_BELT_BONUS := 1.5
+const MARKET_DAY_BONUS := 1.5
 
 
 # --------------------------------------------------------------- vine belts --

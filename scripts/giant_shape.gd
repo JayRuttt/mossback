@@ -22,6 +22,12 @@ const FEED_RADIUS := 7.0
 const STALL_SPOT := Vector3(8.5, 0.0, -53.0)
 ## The middle of the Beard Forest, on the ground to one side of the mouth.
 const BEARD_CENTER := Vector3(-9.0, 0.0, -53.0)
+## The village notice board and the spots where huts get built, near the stall.
+const VILLAGE_BOARD := Vector3(15.5, 0.0, -55.5)
+const VILLAGE_HUTS := [
+	Vector3(20.5, 0.0, -51.5), Vector3(22.0, 0.0, -59.5), Vector3(15.0, 0.0, -63.0),
+	Vector3(27.5, 0.0, -55.0), Vector3(28.0, 0.0, -63.5), Vector3(21.0, 0.0, -67.0),
+]
 ## The middle of the Belly Wetland, on the ground beside the giant's right side.
 const BELLY_CENTER := Vector3(24.0, 0.0, 4.0)
 const SPAWN_SPOT := Vector3(1.5, 0.0, 5.0)
