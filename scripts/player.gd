@@ -290,7 +290,7 @@ func _pot_action() -> Dictionary:
 	if kinds.size() >= 2 and not Game.tried_mixes.has(Game.mix_key(kinds)):
 		return {"type": "pot_stir", "text": "Stir the pot" + extra.replace("\n[R] Stir:", ":")}
 	if kinds.is_empty():
-		return {"type": "none", "text": "The cooking pot. Drop in two or three different plants, then stir."}
+		return {"type": "none", "text": "The cooking pot. Drop in two or three different plants, then stir.\n[B] recipe book"}
 	return {"type": "none", "text": "The pot is waiting." + extra}
 
 
