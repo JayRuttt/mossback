@@ -36,6 +36,10 @@ var _shop_coins: Label
 var _shop_list: VBoxContainer
 var _menu: PanelContainer
 var _start: PanelContainer
+var _bank: PanelContainer
+var _bank_list: VBoxContainer
+var _bank_seeds: Label
+var _bank_from: Control          # the screen to go back to when the bank closes
 var _ending: PanelContainer
 var _ending_text: Label
 var _fade: ColorRect
@@ -60,6 +64,7 @@ func _ready() -> void:
 	_build_menu()
 	_build_ending()
 	_build_start_screen()
+	_build_bank()
 	Game.toast.connect(show_toast)
 	Game.changed.connect(_refresh_shop)
 	Game.changed.connect(_refresh_book)
@@ -124,7 +129,7 @@ func _process(delta: float) -> void:
 
 	# The E prompt
 	var text: String = player.prompt_text
-	_prompt_panel.visible = text != "" and not _shop.visible and not _book.visible and not _menu.visible and not _start.visible
+	_prompt_panel.visible = text != "" and not _shop.visible and not _book.visible and not _menu.visible and not _title_up()
 	if player.prompt_usable:
 		_prompt_label.text = "[E]  %s" % text
 	else:
@@ -161,7 +166,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("menu"):
-		if _start.visible or _in_cutscene:
+		if _title_up() or _in_cutscene:
 			return
 		if _shop.visible:
 			close_shop()
@@ -176,14 +181,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("book"):
 		if _book.visible:
 			close_book()
-		elif not (_start.visible or _in_cutscene or _shop.visible or _menu.visible):
+		elif not (_title_up() or _in_cutscene or _shop.visible or _menu.visible):
 			if Game.has_upgrade("cooking_pot"):
 				open_book()
 			else:
 				show_toast("The recipe book comes with the Cooking Pot, from the stall.")
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		# Clicked back on the game: grab the mouse again for camera control.
-		if not _shop.visible and not _book.visible and not _menu.visible and not _start.visible:
+		if not _shop.visible and not _book.visible and not _menu.visible and not _title_up():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -277,7 +282,7 @@ func close_shop() -> void:
 		return
 	_shop.visible = false
 	player.frozen = _in_cutscene
-	if not _menu.visible and not _start.visible:
+	if not _menu.visible and not _title_up():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -295,7 +300,7 @@ func close_book() -> void:
 		return
 	_book.visible = false
 	player.frozen = _in_cutscene
-	if not _menu.visible and not _start.visible:
+	if not _menu.visible and not _title_up():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -450,7 +455,8 @@ func show_ending() -> void:
 		+ "Plants picked: %d\n" % int(stats["harvested"])
 		+ "Mouthfuls fed: %d\n" % int(stats["fed"])
 		+ "Recipes found: %d of %d\n" % [Game.known_dishes.size(), Balance.DISH_ORDER.size() + Balance.FEAST_ORDER.size()]
-		+ "Requests done for the tinyfolk: %d" % Game.village_done)
+		+ "Requests done for the tinyfolk: %d\n\n" % Game.village_done
+		+ "You earned %d golden seeds for the Seed Bank." % Game.last_wake_seeds)
 	_ending.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -475,6 +481,7 @@ func _build_ending() -> void:
 	_ending_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_ending_text)
 	box.add_child(HSeparator.new())
+	box.add_child(_bank_button(_ending))
 	var stay := Button.new()
 	stay.name = "Stay"
 	stay.text = "Keep this garden (the giant comes back for a nap)"
@@ -486,10 +493,106 @@ func _build_ending() -> void:
 	box.add_child(stay)
 	var again := Button.new()
 	again.name = "Again"
-	again.text = "Start a new garden (erases this one)"
+	again.text = "Start a new garden (keeps the Seed Bank, erases the rest)"
 	again.custom_minimum_size = Vector2(0.0, 48.0)
 	again.pressed.connect(func(): Game.reset_game())
 	box.add_child(again)
+
+
+# ---------------------------------------------------------------- seed bank --
+
+## True while the title screen, the ending or the Seed Bank is in front.
+func _title_up() -> bool:
+	return _start.visible or _bank.visible or _ending.visible
+
+
+## A button that opens the Seed Bank and comes back to `from` afterwards.
+func _bank_button(from: Control) -> Button:
+	var button := Button.new()
+	button.name = "OpenBank"
+	button.text = "Open the Seed Bank"
+	button.custom_minimum_size = Vector2(0.0, 48.0)
+	button.pressed.connect(func():
+		_bank_from = from
+		from.visible = false
+		_bank.visible = true
+		_refresh_bank()
+		Sfx.play("click"))
+	return button
+
+
+func _close_bank() -> void:
+	_bank.visible = false
+	if _bank_from:
+		_bank_from.visible = true
+	Sfx.play("click")
+
+
+func _refresh_bank() -> void:
+	_bank_seeds.text = "Golden seeds: %d" % Game.bank_seeds
+	for child in _bank_list.get_children():
+		child.queue_free()
+	for id in Balance.BANK_ORDER:
+		var info: Dictionary = Balance.BANK_UPGRADES[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var text_box := VBoxContainer.new()
+		text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var title: String = info["name"]
+		if Game.bank_max_level(id) > 1:
+			title += "  (level %d of %d)" % [Game.bank_level(id), Game.bank_max_level(id)]
+		text_box.add_child(_make_label(title, 19, BROWN))
+		var desc := _make_label(info["desc"], 14, BROWN.lightened(0.25))
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size.x = 380.0
+		text_box.add_child(desc)
+		row.add_child(text_box)
+		var button := Button.new()
+		button.name = "Buy " + id
+		button.custom_minimum_size = Vector2(150.0, 44.0)
+		button.add_theme_font_size_override("font_size", 17)
+		var cost := Game.bank_cost(id)
+		if cost == 0:
+			button.text = "Owned"
+			button.disabled = true
+		else:
+			button.text = "%d golden seeds" % cost
+			button.disabled = Game.bank_seeds < cost
+			button.pressed.connect(func():
+				Game.request_bank_buy(Game.PLAYER_ID, id)
+				_refresh_bank())
+		row.add_child(button)
+		_bank_list.add_child(row)
+
+
+func _build_bank() -> void:
+	_bank = _make_panel(CREAM, 22)
+	_bank.custom_minimum_size = Vector2(640.0, 0.0)
+	_bank.visible = false
+	_centered(_bank)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_bank.add_child(box)
+	var top := HBoxContainer.new()
+	box.add_child(top)
+	var title := _make_label("The Seed Bank", 28, BROWN)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(title)
+	_bank_seeds = _make_label("", 20, Color(0.7, 0.5, 0.1))
+	top.add_child(_bank_seeds)
+	var about := _make_label("Waking a giant pays golden seeds. What you buy here is yours in every garden from now on.", 15, BROWN.lightened(0.2))
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(about)
+	box.add_child(HSeparator.new())
+	_bank_list = VBoxContainer.new()
+	_bank_list.add_theme_constant_override("separation", 12)
+	box.add_child(_bank_list)
+	var close := Button.new()
+	close.name = "CloseBank"
+	close.text = "Back"
+	close.custom_minimum_size = Vector2(0.0, 40.0)
+	close.pressed.connect(_close_bank)
+	box.add_child(close)
 
 
 func _start_game() -> void:
@@ -789,6 +892,8 @@ func _build_start_screen() -> void:
 	button.add_theme_font_size_override("font_size", 22)
 	button.pressed.connect(_start_game)
 	box.add_child(button)
+	if Game.wakes > 0:
+		box.add_child(_bank_button(_start))
 	player.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if Game.skip_title:

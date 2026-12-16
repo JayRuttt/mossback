@@ -25,6 +25,8 @@ signal woke                        ## The last bar is full: the giant wakes up.
 signal game_reset
 
 const SAVE_PATH := "user://mossback_save.json"
+## The Seed Bank has its own file, so starting a new garden does not empty it.
+const BANK_PATH := "user://mossback_bank.json"
 const PLAYER_ID := 1
 const FIRST_BEETLE_ID := 100
 const FIRST_BIRD_ID := 200
@@ -50,6 +52,11 @@ var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
 var woken := false                   ## True once the giant has woken up in this garden.
 var play_seconds: float = 0.0        ## How long this garden has been played.
+var bank_seeds: int = 0               ## Golden seeds waiting to be spent in the Seed Bank.
+var bank_upgrades: Dictionary = {}    ## Seed Bank upgrade id -> level. Kept between gardens.
+var bank_recipes: Array = []          ## Every dish ever found, in any garden.
+var wakes: int = 0                    ## How many giants you have woken.
+var last_wake_seeds: int = 0          ## What the latest wake paid, for the ending screen.
 var skip_title := false              ## Set to go straight back into the garden after a reload.
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
@@ -82,6 +89,7 @@ var _save_timer: float = 0.0
 
 func _ready() -> void:
 	_setup_controls()
+	load_bank()
 	_new_game_data()
 	load_game()
 
@@ -198,7 +206,9 @@ func is_seed_unlocked(plant_id: String) -> bool:
 
 ## How much faster (or slower) plants grow because of the giant's mood.
 func mood_speed() -> float:
-	return lerpf(Balance.MOOD_SPEED_AT_WORST, Balance.MOOD_SPEED_AT_BEST, contentment)
+	# The Seed Bank's Green Thumb is folded in here, so everything that grows gets it.
+	return lerpf(Balance.MOOD_SPEED_AT_WORST, Balance.MOOD_SPEED_AT_BEST, contentment) * (
+		1.0 + bank_amount("green_thumb"))
 
 func mood_name() -> String:
 	for entry in Balance.MOOD_NAMES:
@@ -394,11 +404,12 @@ func capacity(actor_id: int) -> int:
 		return 0   # birds carry seeds, not food
 	if actor_id >= FIRST_BEETLE_ID:
 		return Balance.CARRY_BEETLE + Balance.BEETLE_CARRY_PER_PACK * upgrade_count("beetle_packs")
+	var extra := int(bank_amount("deep_pockets"))
 	if has_upgrade("tower_pack"):
-		return Balance.CARRY_TOWER
+		return Balance.CARRY_TOWER + extra
 	if has_upgrade("basket"):
-		return Balance.CARRY_BASKET
-	return Balance.CARRY_HANDS
+		return Balance.CARRY_BASKET + extra
+	return Balance.CARRY_HANDS + extra
 
 func is_full(actor_id: int) -> bool:
 	return inventory(actor_id).size() >= capacity(actor_id)
@@ -451,7 +462,7 @@ func growth_value(items: Array) -> float:
 		if is_craved(plant_id):
 			value *= craving_bonus()
 		total += value
-	return total * variety_bonus()
+	return total * variety_bonus() * (1.0 + bank_amount("big_appetite"))
 
 func sell_value(items: Array) -> int:
 	var total := 0
@@ -739,6 +750,10 @@ func request_feed(actor_id: int) -> float:
 	# The very last bar: fill it and the giant wakes up.
 	if is_final_stage() and not woken and growth >= Balance.WAKE_GOAL:
 		woken = true
+		wakes += 1
+		last_wake_seeds = wake_reward()
+		bank_seeds += last_wake_seeds
+		save_bank()
 		save_game()
 		woke.emit()
 	changed.emit()
@@ -1803,6 +1818,13 @@ func _new_game_data() -> void:
 	_next_hiccup_in = randf_range(Balance.HICCUP_GAP_MIN, Balance.HICCUP_GAP_MAX)
 	sneeze_wait = 0.0
 	stats = {"planted": 0, "harvested": 0, "fed": 0, "sold": 0}
+	# Things the Seed Bank gives every new garden.
+	if bank_level("pocket_money") > 0:
+		coins = int(Balance.BANK_UPGRADES["pocket_money"]["amounts"][bank_level("pocket_money") - 1])
+	if bank_level("old_friend") > 0:
+		upgrades["beetle"] = 1
+	if bank_level("family_cookbook") > 0:
+		known_dishes = bank_recipes.duplicate()
 	tiles = []
 	for i in TOTAL_TILES:
 		tiles.append({"plant": "", "progress": 0.0, "water": 0.0, "fertility": 0.0, "loose": 0.0})
@@ -2059,6 +2081,77 @@ func _has_waterer() -> bool:
 
 
 ## Wipes the save and starts again from bare rock.
+# ---------------------------------------------------------------- seed bank --
+
+func bank_level(id: String) -> int:
+	return int(bank_upgrades.get(id, 0))
+
+
+## What a Seed Bank upgrade gives at its current level (0 if not bought).
+func bank_amount(id: String) -> float:
+	return bank_level(id) * float(Balance.BANK_UPGRADES[id].get("amount", 0.0))
+
+
+func bank_max_level(id: String) -> int:
+	return Balance.BANK_UPGRADES[id]["costs"].size()
+
+
+## The price of the next level, or 0 if there is none.
+func bank_cost(id: String) -> int:
+	if bank_level(id) >= bank_max_level(id):
+		return 0
+	return int(Balance.BANK_UPGRADES[id]["costs"][bank_level(id)])
+
+
+## Golden seeds this garden would pay if the giant woke now.
+func wake_reward() -> int:
+	return Balance.BANK_SEEDS_PER_WAKE + known_dishes.size() + village_done / Balance.BANK_REQUESTS_PER_SEED
+
+
+func request_bank_buy(_actor_id: int, id: String) -> bool:
+	if not Balance.BANK_UPGRADES.has(id):
+		return false
+	var cost := bank_cost(id)
+	if cost == 0 or bank_seeds < cost:
+		Sfx.play("error")
+		return false
+	bank_seeds -= cost
+	bank_upgrades[id] = bank_level(id) + 1
+	Sfx.play("buy")
+	save_bank()
+	changed.emit()
+	return true
+
+
+func save_bank() -> void:
+	for dish_id in known_dishes:
+		if not bank_recipes.has(dish_id):
+			bank_recipes.append(dish_id)
+	var file := FileAccess.open(BANK_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({"seeds": bank_seeds, "upgrades": bank_upgrades,
+			"recipes": bank_recipes, "wakes": wakes}))
+
+
+func load_bank() -> void:
+	if not FileAccess.file_exists(BANK_PATH):
+		return
+	var file := FileAccess.open(BANK_PATH, FileAccess.READ)
+	if not file:
+		return
+	var data = JSON.parse_string(file.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	bank_seeds = maxi(0, int(data.get("seeds", 0)))
+	wakes = maxi(0, int(data.get("wakes", 0)))
+	for id in data.get("upgrades", {}):
+		if Balance.BANK_UPGRADES.has(id):
+			bank_upgrades[id] = clampi(int(data["upgrades"][id]), 0, bank_max_level(id))
+	for dish_id in data.get("recipes", []):
+		if Balance.is_dish(str(dish_id)) and not bank_recipes.has(str(dish_id)):
+			bank_recipes.append(str(dish_id))
+
+
 ## How long this garden has been played, in words.
 func play_time_text() -> String:
 	var minutes := int(play_seconds / 60.0)
@@ -2068,6 +2161,7 @@ func play_time_text() -> String:
 
 
 func reset_game() -> void:
+	save_bank()      # remembers this garden's recipes before it is wiped
 	_new_game_data()
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
