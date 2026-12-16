@@ -28,6 +28,7 @@ var _talk: Label3D
 var _brows: Array = []
 var _cheeks: Array = []
 var _mood_shown := 0.5
+var _roll := 0.0            # 0 to 1 while the giant is rocking in a roll
 var _dream: Node3D          # the thought bubble that shows what it is craving
 var _dream_food: Node3D
 var _snore_player: AudioStreamPlayer3D
@@ -157,6 +158,15 @@ func show_craving(plant_id: String) -> void:
 
 
 ## Used by the growth cutscene: the head lifts, shakes, and one eye peeks open.
+## The big roll: the whole giant rocks from side to side and settles again.
+func roll(seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(self, "_roll", 1.0, seconds * 0.3).set_trans(Tween.TRANS_SINE)
+	tween.tween_interval(seconds * 0.4)
+	tween.tween_property(self, "_roll", 0.0, seconds * 0.3).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func(): rotation.z = 0.0)
+
+
 func stir(seconds: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "_stir", 1.0, seconds * 0.35).set_trans(Tween.TRANS_SINE)
@@ -168,6 +178,9 @@ func stir(seconds: float) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+
+	if _roll > 0.0:
+		rotation.z = deg_to_rad(5.0) * _roll * sin(_time * 2.6)
 
 	# Breathing: the head gently swells and sinks.
 	var breath := sin(_time * 1.1)

@@ -29,7 +29,7 @@ const FIRST_BEETLE_ID := 100
 const FIRST_BIRD_ID := 200
 const CHUTE_ID := 300               ## The vine chute "feeds" the giant under this id.
 const FIRST_BELT_ID := 400           ## Vine belts that end at the mouth feed the giant under 400, 401...
-const TOTAL_TILES := 38
+const TOTAL_TILES := 50
 
 var coins: int = 0
 var growth: float = 0.0            ## Growth inside the current stage.
@@ -107,6 +107,13 @@ func unlocked_tile_count() -> int:
 	return Balance.TILES_PER_STAGE[mini(stage, Balance.TILES_PER_STAGE.size() - 1)]
 
 func is_beard_tile(index: int) -> bool:
+	return index >= Balance.BEARD_START and index < Balance.BELLY_START
+
+func is_belly_tile(index: int) -> bool:
+	return index >= Balance.BELLY_START
+
+## The forest and the wetland never dry out.
+func is_always_wet(index: int) -> bool:
 	return index >= Balance.BEARD_START
 
 ## True while a ripe plant here has been shaken loose by a hiccup.
@@ -117,6 +124,8 @@ func is_tile_loose(index: int) -> bool:
 func is_tile_unlocked(index: int) -> bool:
 	if index < 0 or index >= TOTAL_TILES:
 		return false
+	if is_belly_tile(index):
+		return stage >= Balance.BELLY_STAGE
 	if is_beard_tile(index):
 		return has_upgrade("beard_comb")
 	return index < unlocked_tile_count()
@@ -194,7 +203,7 @@ func chest_position(index: int, giant_size: float) -> Vector3:
 ## What a soil patch is like: its region's traits plus any special ones of its own.
 func tile_traits(index: int) -> Array:
 	var traits: Array = Balance.REGIONS[tile_region(index)]["traits"].duplicate()
-	if not is_beard_tile(index) and index >= Balance.HEART_PLAINS_START:
+	if index < Balance.BEARD_START and index >= Balance.HEART_PLAINS_START:
 		traits.append_array(Balance.HEART_PLAINS_TRAITS)
 	return traits
 
@@ -237,9 +246,17 @@ func plant_notes(tile_index: int, plant_id: String) -> Array:
 
 ## The patches right next to this one (left, right, in front, behind) in its region.
 func neighbours(index: int) -> Array:
-	var columns := 4 if is_beard_tile(index) else 6
-	var first := Balance.BEARD_START if is_beard_tile(index) else 0
-	var last := TOTAL_TILES - 1 if is_beard_tile(index) else Balance.BEARD_START - 1
+	var columns := 6
+	var first := 0
+	var last: int = Balance.BEARD_START - 1
+	if is_belly_tile(index):
+		columns = 4
+		first = Balance.BELLY_START
+		last = TOTAL_TILES - 1
+	elif is_beard_tile(index):
+		columns = 4
+		first = Balance.BEARD_START
+		last = Balance.BELLY_START - 1
 	var local := index - first
 	var found: Array = []
 	if local % columns > 0:
@@ -252,7 +269,7 @@ func neighbours(index: int) -> Array:
 	# The Heart Plains are a separate block of ground from the main meadow.
 	var kept: Array = []
 	for other in found:
-		var same_block: bool = is_beard_tile(index) or (
+		var same_block: bool = index >= Balance.BEARD_START or (
 			(other >= Balance.HEART_PLAINS_START) == (index >= Balance.HEART_PLAINS_START))
 		if same_block and is_tile_unlocked(other):
 			kept.append(other)
@@ -296,10 +313,14 @@ func place_feeling(tile_index: int, plant_id: String) -> String:
 
 ## Which region a soil patch belongs to (see Balance.REGIONS).
 func tile_region(index: int) -> String:
+	if is_belly_tile(index):
+		return "belly"
 	return "beard" if is_beard_tile(index) else "back"
 
 
 func is_region_open(region: String) -> bool:
+	if region == "belly":
+		return stage >= Balance.BELLY_STAGE
 	return region != "beard" or has_upgrade("beard_comb")
 
 
@@ -724,7 +745,7 @@ func _tick_garden(delta: float) -> void:
 	var sprinklers := has_upgrade("sprinkler")
 	for i in unlocked_tiles():
 		var tile: Dictionary = tiles[i]
-		if sprinklers or is_beard_tile(i):
+		if sprinklers or is_always_wet(i):
 			tile["water"] = Balance.WATER_TIME
 		elif tile["water"] > 0.0:
 			tile["water"] = maxf(0.0, tile["water"] - delta)
@@ -1585,10 +1606,10 @@ func apply_away_time(seconds: float) -> void:
 ## Seconds a plant takes to grow on this patch with nobody about (mood is ignored).
 func _away_grow_time(tile_index: int, plant_id: String) -> float:
 	var time: float = float(Balance.PLANTS[plant_id]["grow_time"])
-	if has_upgrade("sprinkler") or is_beard_tile(tile_index):
+	if has_upgrade("sprinkler") or is_always_wet(tile_index):
 		time /= Balance.WATER_SPEED
 	if Balance.PLANTS[plant_id].get("thirsty", false) and not has_upgrade("sprinkler") \
-			and not is_beard_tile(tile_index) and not _has_waterer():
+			and not is_always_wet(tile_index) and not _has_waterer():
 		return INF   # nobody to water it, so it waits
 	return time / (place_speed(tile_index, plant_id) * neighbour_speed(tile_index))
 

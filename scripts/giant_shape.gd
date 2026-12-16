@@ -22,6 +22,8 @@ const FEED_RADIUS := 7.0
 const STALL_SPOT := Vector3(8.5, 0.0, -53.0)
 ## The middle of the Beard Forest, on the ground to one side of the mouth.
 const BEARD_CENTER := Vector3(-9.0, 0.0, -53.0)
+## The middle of the Belly Wetland, on the ground beside the giant's right side.
+const BELLY_CENTER := Vector3(24.0, 0.0, 4.0)
 const SPAWN_SPOT := Vector3(1.5, 0.0, 5.0)
 ## The beetle nest, on the giant's back behind the garden.
 const NEST_SPOT := Vector3(0.0, 0.0, 17.5)
@@ -40,6 +42,7 @@ const CHUTE_PATH := [
 const PERCH_SPOTS := {
 	"back": Vector3(10.5, 0.0, 15.5),
 	"beard": Vector3(-9.0, 0.0, -47.5),
+	"belly": Vector3(24.0, 0.0, -3.5),
 }
 ## Where the nose hair touches the ground, and where a sneeze lands you.
 const TICKLE_SPOT := Vector3(3.5, 0.0, -41.5)
@@ -99,6 +102,11 @@ static func _ridge(p: Vector2, a: Vector2, b: Vector2, height_a: float, height_b
 ## Patches 18-29 are the Heart Plains (two rows of six, closer to the shoulders).
 ## Patches 30-37 are the Beard Forest (two rows of four, on the ground by the chin).
 static func tile_position(index: int, s: float) -> Vector3:
+	if index >= Balance.BELLY_START:
+		var belly_index := index - Balance.BELLY_START
+		var wx := (BELLY_CENTER.x - 4.5 + (belly_index % 4) * 3.0) * s
+		var wz := (BELLY_CENTER.z - 4.0 + (belly_index / 4) * 4.0) * s
+		return Vector3(wx, height(wx, wz, s) + 0.06, wz)
 	if index >= Balance.BEARD_START:
 		var beard_index := index - Balance.BEARD_START
 		var bx := (BEARD_CENTER.x - 4.5 + (beard_index % 4) * 3.0) * s

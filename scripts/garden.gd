@@ -49,6 +49,8 @@ func rebuild() -> void:
 				var angle := TAU * k / 8.0 + i
 				Build.sphere(root, 0.14, RUBBLE.lightened(0.25),
 					Vector3(cos(angle) * 1.3, 0.05, sin(angle) * 1.3), Vector3(1.0, 0.7, 1.0), 0.0, 6)
+		elif Game.is_belly_tile(i):
+			pass   # Still hidden under the giant's belly. Nothing to show.
 		elif Game.is_beard_tile(i):
 			# The uncombed beard: mossy tangles covering the soil.
 			for k in 5:

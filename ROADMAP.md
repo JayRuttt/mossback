@@ -186,7 +186,7 @@ kitchen grows into several kitchens run by different cooks.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 4.1 | The roll | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
+| 4.1 | The roll (built) | At a growth stage the giant rolls over and a new region (the Belly Wetland) is revealed. |
 | 4.2 | Tinyfolk village | A small village appears and grows as the giant does. Villagers ask for things and bring new shop items. |
 | 4.3 | Cook types | Different cooks with their own dishes: a baker for dry crops, a stew-maker for wet ones, a pickler whose food keeps for later cravings. |
 | 4.4 | Feasts | Big dishes made from other dishes, so one kitchen feeds another. |
