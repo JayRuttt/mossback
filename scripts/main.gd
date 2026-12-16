@@ -12,6 +12,7 @@ const POT_SCRIPT := preload("res://scripts/pot.gd")
 const BELTS_SCRIPT := preload("res://scripts/belts.gd")
 const VILLAGE_SCRIPT := preload("res://scripts/village.gd")
 const KITCHENS_SCRIPT := preload("res://scripts/kitchens.gd")
+const HELPERS_SCRIPT := preload("res://scripts/helpers.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -24,6 +25,7 @@ var chute: Node3D
 var pot: Node3D
 var belts: Node3D
 var village: Node3D
+var helpers: Node3D
 var hud: CanvasLayer
 
 var _stall: Node3D
@@ -109,6 +111,12 @@ func _ready() -> void:
 	kitchens.giant = giant
 	add_child(kitchens)
 
+	helpers = HELPERS_SCRIPT.new()
+	helpers.name = "Helpers"
+	helpers.giant = giant
+	helpers.pot = pot
+	add_child(helpers)
+
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0
 	_cutscene_camera.far = 1500.0
@@ -163,6 +171,8 @@ func open_shop() -> void:
 func actor_position(actor_id: int) -> Vector3:
 	if actor_id == Game.PLAYER_ID:
 		return player.global_position
+	if actor_id >= Game.FIRST_SNAIL_ID:
+		return helpers.position_of(actor_id)
 	if actor_id >= Game.FIRST_BELT_ID:
 		var belt_index := actor_id - Game.FIRST_BELT_ID
 		if belt_index < Game.belts.size():
@@ -273,6 +283,7 @@ func _play_growth_cutscene() -> void:
 	_place_props()
 	var ratio := new_size / old_size
 	beetles.rescale(ratio)
+	helpers.rescale(ratio)
 	var pos := player.global_position * ratio
 	pos.y = maxf(pos.y, giant.surface_height(pos.x, pos.z)) + 1.0
 	player.global_position = pos

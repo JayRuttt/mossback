@@ -28,6 +28,8 @@ const PLAYER_ID := 1
 const FIRST_BEETLE_ID := 100
 const FIRST_BIRD_ID := 200
 const CHUTE_ID := 300               ## The vine chute "feeds" the giant under this id.
+const FIRST_SNAIL_ID := 500
+const FIRST_MOTH_ID := 600
 const FIRST_BELT_ID := 400           ## Vine belts that end at the mouth feed the giant under 400, 401...
 const TOTAL_TILES := 50
 
@@ -48,6 +50,7 @@ var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. 
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
+var snail_regions: Array = []         ## One region id per snail ("beard", "belly" or "" for resting).
 var kitchens: Dictionary = {}         ## Specialist kitchens: id -> {"items", "cooking", "ready", "order"}.
 var village_request: Dictionary = {}  ## What the villagers want: {"who", "item", "need", "given"}, or empty.
 var village_done: int = 0            ## How many village requests have been filled (the village's favour).
@@ -374,6 +377,10 @@ func inventory(actor_id: int) -> Array:
 	return inventories[actor_id]
 
 func capacity(actor_id: int) -> int:
+	if actor_id >= FIRST_MOTH_ID:
+		return Balance.MOTH_CARRY
+	if actor_id >= FIRST_SNAIL_ID:
+		return Balance.SNAIL_CARRY
 	if actor_id == CHUTE_ID or actor_id >= FIRST_BELT_ID:
 		return 9999
 	if actor_id >= FIRST_BIRD_ID:
@@ -837,6 +844,71 @@ func _tick_mood(delta: float) -> void:
 
 
 ## Food in the vine chute rolls down, and is eaten when it reaches the bottom.
+# ------------------------------------------------------------ more helpers --
+
+## The garden a snail tends. A snail with no orders picks the first open one.
+func snail_region(index: int) -> String:
+	if index < snail_regions.size():
+		var chosen: String = snail_regions[index]
+		if chosen == "" or (Balance.SNAIL_REGIONS.has(chosen) and is_region_open(chosen)):
+			return chosen
+	for region in Balance.SNAIL_REGIONS:
+		if is_region_open(region):
+			return region
+	return ""
+
+
+## Moves a snail on to the next ground garden, or to a rest.
+func request_set_snail_region(actor_id: int, index: int) -> bool:
+	if index < 0 or index >= upgrade_count("snail"):
+		return false
+	var choices: Array = []
+	for region in Balance.SNAIL_REGIONS:
+		if is_region_open(region):
+			choices.append(region)
+	choices.append("")
+	var next: String = choices[(choices.find(snail_region(index)) + 1) % choices.size()]
+	while snail_regions.size() <= index:
+		snail_regions.append(snail_region(snail_regions.size()))
+	snail_regions[index] = next
+	if actor_id == PLAYER_ID:
+		toast.emit("%s will %s." % [Balance.SNAIL_NAMES[index % Balance.SNAIL_NAMES.size()],
+			"have a rest" if next == "" else "tend the %s" % Balance.REGIONS[next]["name"]])
+		Sfx.play("click")
+	changed.emit()
+	return true
+
+
+## Takes up to `room` finished dishes from the pot or a village kitchen for a moth.
+## `source` is "pot" or a kitchen id. Returns what was taken.
+func request_courier_take(actor_id: int, source: String) -> int:
+	var ready: Array = pot_ready if source == "pot" else kitchen(source)["ready"]
+	var bag := inventory(actor_id)
+	var taken := 0
+	while not ready.is_empty() and bag.size() < capacity(actor_id):
+		bag.append(ready.pop_back())
+		taken += 1
+	if taken > 0:
+		changed.emit()
+	return taken
+
+
+## Where finished dishes are waiting with no vine belt to carry them: "pot", a
+## kitchen id, or "" if there is nothing for a moth to fetch.
+func courier_source() -> String:
+	var best := ""
+	var most := 0
+	if pot_ready.size() > most and belt_from({"kind": "pot", "index": 0}) < 0:
+		best = "pot"
+		most = pot_ready.size()
+	for id in open_kitchens():
+		var count: int = kitchen(id)["ready"].size()
+		if count > most and belt_from({"kind": "kitchen", "index": Balance.KITCHEN_ORDER.find(id)}) < 0:
+			best = id
+			most = count
+	return best
+
+
 # ------------------------------------------------------- specialist kitchens --
 
 ## The kitchens whose cook has moved in, in a fixed order.
@@ -1697,6 +1769,7 @@ func _new_game_data() -> void:
 	beetle_jobs = []
 	bird_crops = {}
 	chute_items = []
+	snail_regions = []
 	kitchens = {}
 	village_request = {}
 	village_done = 0
@@ -1740,6 +1813,7 @@ func save_game() -> void:
 		"village_request": village_request,
 		"village_done": village_done,
 		"kitchens": kitchens,
+		"snail_regions": snail_regions,
 		"belts": belts,
 		"chute_to_pot": chute_to_pot,
 		"cook_dish": cook_dish,
@@ -1822,6 +1896,8 @@ func load_game() -> void:
 		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
 			known_dishes.append(str(dish_id))
 	village_done = int(data.get("village_done", 0))
+	for region in data.get("snail_regions", []):
+		snail_regions.append(str(region))
 	var saved_kitchens: Dictionary = data.get("kitchens", {})
 	for id in saved_kitchens:
 		if not Balance.KITCHENS.has(id):
