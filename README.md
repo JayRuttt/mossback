@@ -41,6 +41,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - Coins buy a watering can, new crops, bigger baskets and beetle helpers in tiny hats.
 - Beetles with nothing to do walk home to their nest behind the garden, where a board
   lists the whole crew. The stall sells Tiny Boots and Beetle Backpacks for them.
+- The garden keeps going while the game is closed, for up to two hours. Plants finish
+  growing, and Picker beetles keep feeding the giant at half their usual pace.
 - The Vine Chute from the stall is a slide from the back to the mouth. Drop food in
   at the top (near the neck) and it rolls down and is eaten. Beetles use it too.
 - Seed Birds from the stall replant empty patches. Each region has a perch: press E

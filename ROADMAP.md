@@ -147,7 +147,7 @@ one. Automation should feel alive, not like a factory.
 | 2.2 | Beetle upgrades (built) | Faster beetles, bigger loads, and a beetle nest that shows your whole crew. |
 | 2.3 | Seed birds (built) | Birds that replant empty patches with a crop you choose per region. |
 | 2.4 | Vine chute (built) | A slide from the back to the mouth. Drop food in at the top and it rolls down. The first piece of what becomes the conveyor system. |
-| 2.5 | Away progress | The garden keeps growing while the game is closed, up to a sensible limit. |
+| 2.5 | Away progress (built) | The garden keeps growing while the game is closed, up to a sensible limit. |
 | 2.6 | Favourite places | Regions get a character (sunny or shady, damp or dry) and each plant gets a place it likes. A few special patches are worth fighting over. The patch prompt tells you how the seed in your hand feels about the spot. |
 | 2.7 | Helper crops | Four new plants that are built for automation (see the plant plan above). They are slow or fiddly by hand and shine once beetles and birds look after them. |
 
