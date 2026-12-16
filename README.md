@@ -11,11 +11,23 @@ You grow a garden on its back, carry the harvest to its mouth, and feed it until
 2. **Unzip this project** somewhere easy to find, such as your Documents folder.
 3. **Open the project.** In the Godot window that appears, click **Import**, browse to
    the unzipped `mossback` folder, pick the file called `project.godot`, and click
-   **Import & Edit**. The first time, wait a few seconds while Godot loads the sounds.
+   **Import & Edit**. The first time, and after every update, wait while Godot loads
+   the models, sounds and music. A loading bar shows while it works. It can take a
+   minute.
 4. **Press Play.** Click the play triangle in the top right corner, or press **F5**
    (on a Mac: **Cmd + B**).
 
 To stop the game, press **Esc** and choose "Save and quit", or just close its window.
+
+### If you only see a grey screen
+
+- **In the Godot editor, before you press Play:** that is normal. The world is built
+  by code when the game starts, so the editor view is empty. Press **F5**.
+- **In the game window, after you press Play:** Godot had not finished loading the
+  files. Close the game window, wait for any loading bar to go, then click **Project**
+  (top left) and **Reload Current Project**. When Godot has reopened, press **F5**.
+- **Still grey?** Click **Output** at the very bottom of the Godot window. Any red text
+  there says what went wrong.
 
 ## Controls
 
