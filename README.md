@@ -145,9 +145,9 @@ The game saves by itself. "Start over" in the pause menu wipes the save.
 
 ## Changing things
 
-The people (the gardener, the trader, the cooks and the villagers) are real 3D models in
-`assets/characters`, and the plants are real models in `assets/crops`. The giant, the
-helpers and the buildings are still made in code from simple shapes.
+The people, the plants, the trees and the buildings are real 3D models in the `assets`
+folder. The giant and the helpers (beetles, birds, snails, moths) are still made in code
+from simple shapes.
 All the files are in the `scripts` folder, and each one starts with a plain-English note.
 
 - **`balance.gd`** is the one to play with first. The snore volume is in there too.
@@ -160,11 +160,12 @@ All the files are in the `scripts` folder, and each one starts with a plain-Engl
 - `player.gd` is the gardener and the camera. `beetles.gd` is the helpers.
 - `characters.gd` loads the character models and plays their animations.
 - `effects.gd` makes the little puffs of dust, soil and leaves.
+- `models.gd` loads the scenery models (trees, buildings, kitchen bits).
 - `garden.gd` and `plant_visuals.gd` draw the soil and plants. `hud.gd` is the screen text
   and the shop. `main.gd` builds the world and runs the growth cutscene.
 
 ## Credits
 
-The code, the giant and the sound effects were made for this project. The character
-models are free CC0 assets by Kay Lousberg (KayKit) and the plant models are free CC0
-assets by Quaternius. The full list is in [CREDITS.md](CREDITS.md).
+The code, the giant and the sound effects were made for this project. The 3D models are
+free CC0 assets by Kay Lousberg (KayKit) and Quaternius. The full list is in
+[CREDITS.md](CREDITS.md).

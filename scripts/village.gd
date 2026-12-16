@@ -4,8 +4,13 @@ extends Node3D
 ## what the notice board asks for.
 
 const WOOD := Color(0.62, 0.44, 0.28)
-const ROOFS := [Color(0.85, 0.4, 0.35), Color(0.4, 0.6, 0.75), Color(0.9, 0.7, 0.3),
-	Color(0.5, 0.7, 0.45), Color(0.7, 0.5, 0.75), Color(0.9, 0.55, 0.3)]
+## The building each new household puts up: the model, how big it is drawn, and
+## how wide a circle its villager walks around it.
+const HOMES := [
+	["building_home_A_yellow", 3.2, 2.9], ["building_home_B_blue", 3.0, 3.0],
+	["building_tavern_red", 2.8, 3.6], ["building_home_A_green", 3.2, 2.9],
+	["building_windmill_yellow", 3.0, 3.3], ["building_home_B_red", 3.0, 3.0],
+]
 
 var giant: Node3D
 
@@ -46,7 +51,8 @@ func _process(delta: float) -> void:
 	for person in _folk:
 		var home: Vector3 = GiantShape.VILLAGE_HUTS[person["home"]] * giant.size
 		var angle: float = _time * 0.5 + person["phase"]
-		person["node"].position = home + Vector3(cos(angle) * 3.2, 0.0, sin(angle) * 3.2)
+		var far: float = HOMES[person["home"] % HOMES.size()][2]
+		person["node"].position = home + Vector3(cos(angle) * far, 0.0, sin(angle) * far)
 		person["node"].rotation.y = atan2(sin(angle), -cos(angle))   # facing the way they walk
 	var wanted: Dictionary = Game.village_request
 	if wanted.is_empty():
@@ -60,13 +66,12 @@ func _add_hut(index: int) -> void:
 	var hut := Node3D.new()
 	add_child(hut)
 	hut.rotation.y = index * 1.3
-	var roof: Color = ROOFS[index % ROOFS.size()]
-	# A round mud hut with a pointy roof, a door and a chimney.
-	Build.cylinder(hut, 1.5, 1.6, 1.6, Color(0.9, 0.84, 0.72), Vector3(0.0, 0.8, 0.0))
-	Build.cylinder(hut, 0.05, 2.0, 1.6, roof, Vector3(0.0, 2.4, 0.0))
-	Build.box(hut, Vector3(0.6, 1.0, 0.1), WOOD.darkened(0.15), Vector3(0.0, 0.5, 1.56))
-	Build.cylinder(hut, 0.14, 0.14, 0.7, WOOD.darkened(0.3), Vector3(0.7, 2.6, -0.3))
-	Build.sphere(hut, 0.2, Color(1.0, 1.0, 1.0, 1.0), Vector3(0.7, 3.2, -0.3), Vector3.ONE, 0.0, 6)
+	# A little tinyfolk building. Each new household gets a different one.
+	var home: Array = HOMES[index % HOMES.size()]
+	Models.place(hut, "village/%s.gltf" % home[0], Vector3.ZERO, home[1])
+	if index == 0:
+		# The first family digs the village well.
+		Models.place(hut, "village/building_well_blue.gltf", Vector3(-3.6, 0.0, 2.4), 2.6)
 	_huts.append(hut)
 	# Each hut comes with one villager in a pointy hat.
 	var person := Characters.make(["wizard", "bear", "knight"][index % 3], 1.2)

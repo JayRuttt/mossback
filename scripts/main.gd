@@ -492,35 +492,48 @@ func _build_valley() -> void:
 		Build.sphere(self, radius, green, Vector3(cos(angle) * distance, -radius * 0.25, sin(angle) * distance),
 			Vector3(1.0, 0.5 + random.randf() * 0.3, 1.0), 0.0, 16)
 	# Trees. Normal-sized ones, to show how huge the giant is.
+	var rainy := Game.valley == "rain"
 	for i in 170:
 		var spot := Vector3(random.randf_range(-230.0, 230.0), 0.0, random.randf_range(-230.0, 230.0))
 		if absf(spot.x) < 45.0 and absf(spot.z) < 95.0:
 			continue   # keep the giant's bed clear
-		var tree := Node3D.new()
-		tree.position = spot
-		var tall := random.randf_range(3.0, 6.5)
-		add_child(tree)
-		Build.cylinder(tree, 0.25, 0.35, tall * 0.5, Color(0.45, 0.32, 0.22), Vector3(0.0, tall * 0.25, 0.0))
-		var leaf := Color(0.3, 0.55, 0.3).lerp(Color(0.5, 0.68, 0.3), random.randf())
-		if random.randf() < 0.5:
-			Build.cylinder(tree, 0.0, tall * 0.38, tall * 0.8, leaf, Vector3(0.0, tall * 0.75, 0.0))
+		var kind: String = ["CommonTree", "PineTree", "BirchTree", "CommonTree"][random.randi() % 4]
+		var leaf := Color(0.3, 0.55, 0.3).lerp(Color(0.52, 0.7, 0.32), random.randf())
+		if rainy:
+			leaf = leaf.lerp(Color(0.35, 0.45, 0.45), 0.45)
+		Models.place(self, "nature/%s_%d.glb" % [kind, 1 + random.randi() % 5], spot,
+			random.randf_range(1.5, 2.5), random.randf() * TAU, {"Green": leaf, "DarkGreen": leaf.darkened(0.2)})
+	# Bushes, mossy rocks and the odd fallen log around the edge of the giant's bed.
+	for i in 60:
+		var spot := Vector3(random.randf_range(-75.0, 75.0), 0.0, random.randf_range(-130.0, 130.0))
+		if absf(spot.x) < 47.0 and absf(spot.z) < 97.0:
+			continue
+		var pick := random.randi() % 10
+		if pick < 4:
+			Models.place(self, "nature/Bush_%d.glb" % (1 + pick % 2), spot, random.randf_range(1.0, 1.8), random.randf() * TAU)
+		elif pick < 8:
+			Models.place(self, "nature/Rock_Moss_%d.glb" % [2, 3, 5, 6][pick - 4], spot, random.randf_range(1.5, 3.0), random.randf() * TAU)
+		elif pick == 8:
+			Models.place(self, "nature/WoodLog_Moss.glb", spot, 1.4, random.randf() * TAU)
 		else:
-			Build.sphere(tree, tall * 0.36, leaf, Vector3(0.0, tall * 0.72, 0.0), Vector3(1.0, 0.9, 1.0), 0.0, 8)
-	# Wildflowers in front of the face
-	for i in 120:
-		var spot := Vector3(random.randf_range(-45.0, 45.0), 0.12, random.randf_range(-120.0, -58.0))
-		var petal: Color = [Color(1.0, 0.85, 0.3), Color(1.0, 0.6, 0.7), Color(0.95, 0.95, 1.0)][i % 3]
-		Build.sphere(self, 0.22, petal, spot, Vector3(1.0, 0.6, 1.0), 0.0, 6)
+			Models.place(self, "nature/TreeStump_Moss.glb", spot, 1.5, random.randf() * TAU)
+	# Wildflowers and tufts of grass in front of the face
+	for i in 110:
+		var spot := Vector3(random.randf_range(-45.0, 45.0), 0.0, random.randf_range(-120.0, -58.0))
+		if i % 3 == 2:
+			Models.place(self, "nature/%s.glb" % ["Grass", "Grass_2", "Grass_Short"][(i / 3) % 3], spot,
+				random.randf_range(0.8, 1.3), random.randf() * TAU)
+		else:
+			var petal: Color = [Color(1.0, 0.85, 0.3), Color(1.0, 0.6, 0.7), Color(0.95, 0.95, 1.0), Color(0.7, 0.6, 1.0)][i % 4]
+			Models.place(self, "nature/Flowers.glb", spot, random.randf_range(0.9, 1.5), random.randf() * TAU,
+				{"Cyan": petal, "Yellow": Color(1.0, 0.8, 0.3)})
 	# Clouds
 	for i in 9:
-		var cloud := Node3D.new()
-		cloud.position = Vector3(random.randf_range(-400.0, 400.0), random.randf_range(90.0, 140.0),
-			random.randf_range(-350.0, 350.0))
-		add_child(cloud)
-		for k in 4:
-			Build.sphere(cloud, random.randf_range(12.0, 22.0), Color(0.55, 0.57, 0.62) if Game.valley == "rain" else Color(1.0, 1.0, 1.0),
-				Vector3(k * 16.0 - 24.0, random.randf_range(-3.0, 3.0), random.randf_range(-6.0, 6.0)),
-				Vector3(1.0, 0.55, 1.0), 0.25, 10)
+		var cloud := Models.place(self, "village/cloud_%s.gltf" % ("big" if i % 3 != 2 else "small"),
+			Vector3(random.randf_range(-400.0, 400.0), random.randf_range(90.0, 140.0), random.randf_range(-350.0, 350.0)),
+			random.randf_range(13.0, 20.0), random.randf() * TAU)
+		if rainy:
+			Models.tint(cloud, Color(0.55, 0.57, 0.62))
 		_clouds.append(cloud)
 
 
@@ -529,27 +542,18 @@ func _build_stall() -> void:
 	_stall.name = "Stall"
 	add_child(_stall)
 	var wood := Color(0.62, 0.44, 0.28)
-	Build.box(_stall, Vector3(3.2, 1.0, 1.2), wood, Vector3(0.0, 0.5, 0.0))
-	Build.box(_stall, Vector3(3.4, 0.1, 1.4), wood.lightened(0.15), Vector3(0.0, 1.05, 0.0))
-	for x in [-1.5, 1.5]:
-		Build.cylinder(_stall, 0.07, 0.07, 2.8, wood.darkened(0.15), Vector3(x, 1.4, 0.55))
-		Build.cylinder(_stall, 0.07, 0.07, 2.8, wood.darkened(0.15), Vector3(x, 1.4, -0.55))
-	# Stripy awning
-	for i in 6:
-		var stripe := Color(0.9, 0.35, 0.3) if i % 2 == 0 else Color(0.97, 0.94, 0.85)
-		var cloth := Build.box(_stall, Vector3(0.6, 0.08, 1.9), stripe, Vector3(-1.5 + i * 0.6, 2.85, 0.0))
-		cloth.rotation_degrees.x = 10.0
-	# Goods on the counter
-	Build.sphere(_stall, 0.2, PlantVisuals.HONEY, Vector3(-1.0, 1.3, 0.2), Vector3.ONE, 0.3, 8)
-	Build.sphere(_stall, 0.22, PlantVisuals.MOSS, Vector3(-0.5, 1.28, -0.1), Vector3(1.0, 0.75, 1.0), 0.0, 8)
-	Build.cylinder(_stall, 0.2, 0.15, 0.3, Color(0.5, 0.65, 0.8), Vector3(0.9, 1.25, 0.0))
-	# The tinyfolk trader, with a pointy hat
-	# (a real character model, standing on a crate so it can see over the counter)
-	Build.box(_stall, Vector3(0.8, 0.45, 0.8), wood.darkened(0.25), Vector3(0.2, 0.22, 0.95))
+	# The tinyfolk market: a stall with a stripy awning and crates of goods.
+	# (The model's front faces the other way, so it is turned round.)
+	Models.place(_stall, "village/building_market_yellow.gltf", Vector3(0.0, 0.0, 0.3), 3.0, PI)
+	Models.place(_stall, "village/barrel.gltf", Vector3(3.3, 0.0, 0.6), 5.0)
+	Models.place(_stall, "village/sack.gltf", Vector3(3.2, 0.0, -0.5), 6.0, 0.8)
+	Models.place(_stall, "village/wheelbarrow.gltf", Vector3(-3.6, 0.0, -2.4), 4.5, 2.2)
+	# The tinyfolk trader, in a pointy hat
 	var trader := Characters.make("wizard", 1.3)
-	trader.position = Vector3(0.2, 0.45, 0.95)
+	trader.position = Vector3(1.9, 0.0, -1.3)
+	trader.rotation.y = PI    # facing the customers
 	_stall.add_child(trader)
-	var sign_text := Build.label(_stall, "TINYFOLK TRADING\nfood bought, tools sold", Vector3(0.0, 3.6, 0.0), 40,
+	var sign_text := Build.label(_stall, "TINYFOLK TRADING\nfood bought, tools sold", Vector3(0.0, 4.2, 0.0), 40,
 		Color(1.0, 0.95, 0.8))
 	# A notice from the neighbours
 	var board := Node3D.new()
@@ -590,13 +594,11 @@ func _build_beard_forest() -> void:
 		var spot := center + Vector3(cos(angle) * random.randf_range(8.5, 10.5), 0.0,
 			sin(angle) * random.randf_range(6.0, 7.5))
 		if i % 2 == 0:
-			var tall := random.randf_range(1.2, 2.6)
-			Build.cylinder(_beard, 0.12, 0.18, tall, Color(0.93, 0.9, 0.8), spot + Vector3(0.0, tall * 0.5, 0.0))
-			Build.sphere(_beard, tall * 0.45, Color(0.8, 0.4, 0.45), spot + Vector3(0.0, tall, 0.0),
-				Vector3(1.0, 0.5, 1.0), 0.0, 10)
+			# A toadstool as tall as the gardener.
+			Models.place(_beard, "crops/Mushroom_4.glb", spot, random.randf_range(3.0, 6.0), random.randf() * TAU)
 		else:
-			Build.sphere(_beard, random.randf_range(0.7, 1.2), beard_light.darkened(0.15),
-				spot + Vector3(0.0, 0.5, 0.0), Vector3(1.0, 1.3, 1.0), 0.0, 8)
+			Models.place(_beard, "nature/Plant_%d.glb" % [1, 3, 4][i % 3], spot, random.randf_range(1.0, 1.6),
+				random.randf() * TAU, {"Green": beard_light.darkened(0.1), "DarkGreen": beard_dark})
 	# A sign from the tinyfolk
 	var wood := Color(0.62, 0.44, 0.28)
 	var post := Node3D.new()
@@ -639,10 +641,13 @@ func _build_belly_wetland() -> void:
 		# Reeds and a lily pad by each puddle.
 		for k in 3:
 			var reed := spot + Vector3(random.randf_range(-1.0, 1.0), 0.0, random.randf_range(-1.0, 1.0))
-			var tall := random.randf_range(1.2, 2.2)
-			Build.cylinder(_belly_open, 0.04, 0.06, tall, Color(0.45, 0.62, 0.3), reed + Vector3(0.0, tall * 0.5, 0.0))
-			Build.sphere(_belly_open, 0.12, Color(0.5, 0.36, 0.22), reed + Vector3(0.0, tall, 0.0), Vector3(1.0, 2.4, 1.0), 0.0, 6)
-		Build.sphere(_belly_open, 0.45, Color(0.4, 0.7, 0.4), spot + Vector3(0.3, 0.04, 0.2), Vector3(1.0, 0.05, 1.0), 0.0, 8)
+			Models.place(_belly_open, "nature/Grass%s.glb" % ["", "_2"][k % 2], reed, random.randf_range(1.2, 2.0),
+				random.randf() * TAU, {"Green": Color(0.45, 0.62, 0.3)})
+		Models.place(_belly_open, "crops/Lilypad.glb", spot + Vector3(0.3, 0.05, 0.2), 0.8, random.randf() * TAU,
+			{"Green": Color(0.4, 0.7, 0.4), "Pink": Color(1.0, 0.7, 0.85)})
+	# Two willows lean over the water.
+	Models.place(_belly_open, "nature/Willow_1.glb", center + Vector3(8.5, 0.0, -6.5), 1.8, 0.6)
+	Models.place(_belly_open, "nature/Willow_3.glb", center + Vector3(9.0, 0.0, 7.0), 1.7, 2.4)
 	var wood := Color(0.62, 0.44, 0.28)
 	var post := Node3D.new()
 	post.position = center + Vector3(0.0, 0.0, -8.5)

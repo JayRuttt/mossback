@@ -2,7 +2,6 @@ extends Node3D
 ## Draws the cooking pot beside the giant's mouth. Like the garden, this script only
 ## shows what is in the game data (Game.pot_items, Game.pot_cooking, Game.pot_ready).
 
-const CLAY := Color(0.55, 0.36, 0.28)
 const STONE := Color(0.6, 0.62, 0.66)
 const BROTH := Color(0.75, 0.8, 0.6)
 const FLAME := Color(1.0, 0.6, 0.2)
@@ -30,15 +29,14 @@ func _ready() -> void:
 	for i in 4:
 		var angle := TAU * i / 4.0 + 0.4
 		_flames.append(Build.sphere(_root, 0.28, FLAME, Vector3(cos(angle) * 0.45, 0.3, sin(angle) * 0.45), Vector3(0.7, 1.4, 0.7), 1.2, 6))
-	Build.sphere(_root, 1.25, CLAY, Vector3(0.0, 1.25, 0.0), Vector3(1.0, 0.8, 1.0), 0.0, 14)
-	Build.cylinder(_root, 1.05, 0.95, 0.3, CLAY.darkened(0.15), Vector3(0.0, 2.1, 0.0))
-	_broth = Build.cylinder(_root, 0.95, 0.95, 0.06, BROTH, Vector3(0.0, 2.24, 0.0))
+	Models.place(_root, "kitchen/pot_large.gltf", Vector3(0.0, 0.5, 0.0), 2.2)
+	_broth = Build.cylinder(_root, 1.0, 1.0, 0.06, BROTH, Vector3(0.0, 1.95, 0.0))
 	_broth.material_override = _broth.material_override.duplicate()   # its colour changes
 	for i in 5:
 		_bubbles.append(Build.sphere(_root, 0.14, BROTH.lightened(0.3), Vector3.ZERO, Vector3.ONE, 0.2, 6))
 	# A wooden spoon that goes round while the pot cooks.
 	_spoon = Node3D.new()
-	_spoon.position = Vector3(0.0, 2.2, 0.0)
+	_spoon.position = Vector3(0.0, 1.9, 0.0)
 	_root.add_child(_spoon)
 	var handle := Build.cylinder(_spoon, 0.05, 0.05, 1.6, Color(0.7, 0.55, 0.35), Vector3(0.5, 0.6, 0.0))
 	handle.rotation_degrees.z = -25.0
@@ -79,7 +77,7 @@ func _process(delta: float) -> void:
 		var bubble: MeshInstance3D = _bubbles[i]
 		bubble.visible = cooking
 		var rise: float = fmod(_time * 1.3 + i * 0.37, 1.0)
-		bubble.position = Vector3(cos(i * 2.4) * 0.55, 2.3 + rise * 0.6, sin(i * 2.4) * 0.55)
+		bubble.position = Vector3(cos(i * 2.4) * 0.55, 2.0 + rise * 0.6, sin(i * 2.4) * 0.55)
 		bubble.scale = Vector3.ONE * (1.0 - rise * 0.6)
 	if cooking:
 		_spoon.rotation.y += delta * 4.0
