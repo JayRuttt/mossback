@@ -444,5 +444,6 @@ func _make_head() -> void:
 	_snore_player.position = Vector3(0.0, 4.0, -8.0)
 	_snore_player.unit_size = 10.0
 	_snore_player.max_distance = 120.0
-	_snore_player.volume_db = Balance.SNORE_VOLUME_DB
+	_snore_player.volume_db = Balance.SNORE_VOLUME_DB + Settings.snore_db()
+	Settings.changed.connect(func(): _snore_player.volume_db = Balance.SNORE_VOLUME_DB + Settings.snore_db())
 	_head.add_child(_snore_player)

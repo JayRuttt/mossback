@@ -107,8 +107,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion:
-		_camera_yaw.rotation.y -= event.relative.x * MOUSE_SENSITIVITY
-		_spring.rotation.x = clampf(_spring.rotation.x - event.relative.y * MOUSE_SENSITIVITY,
+		var speed: float = MOUSE_SENSITIVITY * Settings.mouse_speed
+		_camera_yaw.rotation.y -= event.relative.x * speed
+		_spring.rotation.x = clampf(_spring.rotation.x - event.relative.y * speed * (-1.0 if Settings.invert_y else 1.0),
 			deg_to_rad(-75.0), deg_to_rad(25.0))
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
