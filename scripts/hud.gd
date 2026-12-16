@@ -295,6 +295,14 @@ func _refresh_book() -> void:
 			row.add_child(_make_label("%s   (cooked %d)" % [info["name"], Game.dish_count(dish_id)], 20, BROWN))
 			row.add_child(_make_label("%s.  Worth %d growth or %d coins." % [
 				" + ".join(names), int(info["growth"]), int(info["sell"])], 16, BROWN.lightened(0.25)))
+			if Game.has_upgrade("cook"):
+				var order := Button.new()
+				var making: bool = Game.cook_dish == dish_id
+				order.text = "The cook is making this (click to stop)" if making else "Tell the cook to make this"
+				order.add_theme_font_size_override("font_size", 15)
+				order.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				order.pressed.connect(func(): Game.request_set_cook_dish(Game.PLAYER_ID, dish_id))
+				row.add_child(order)
 		else:
 			row.add_child(_make_label("? ? ?", 20, BROWN.lightened(0.35)))
 			row.add_child(_make_label(Game.dish_hint(dish_id), 16, BROWN.lightened(0.35)))

@@ -15,6 +15,8 @@ var _flames: Array = []
 var _bubbles: Array = []
 var _label: Label3D
 var _spoon: Node3D
+var _cook: Node3D
+var _cook_label: Label3D
 var _time := 0.0
 
 
@@ -40,6 +42,16 @@ func _ready() -> void:
 	_root.add_child(_spoon)
 	var handle := Build.cylinder(_spoon, 0.05, 0.05, 1.6, Color(0.7, 0.55, 0.35), Vector3(0.5, 0.6, 0.0))
 	handle.rotation_degrees.z = -25.0
+	# The tinyfolk cook, on a stool beside the pot, in a tall white hat.
+	_cook = Node3D.new()
+	_cook.position = Vector3(1.9, 0.0, 0.6)
+	_root.add_child(_cook)
+	Build.cylinder(_cook, 0.35, 0.4, 0.9, Color(0.6, 0.44, 0.28), Vector3(0.0, 0.45, 0.0))
+	Build.sphere(_cook, 0.3, Color(0.95, 0.95, 0.92), Vector3(0.0, 1.3, 0.0), Vector3(1.0, 1.3, 1.0))
+	Build.sphere(_cook, 0.22, Color(0.96, 0.8, 0.66), Vector3(0.0, 1.85, 0.0))
+	Build.cylinder(_cook, 0.2, 0.17, 0.35, Color(1.0, 1.0, 1.0), Vector3(0.0, 2.2, 0.0))
+	Build.sphere(_cook, 0.26, Color(1.0, 1.0, 1.0), Vector3(0.0, 2.45, 0.0), Vector3(1.0, 0.7, 1.0))
+	_cook_label = Build.label(_cook, "", Vector3(0.0, 3.2, 0.0), 34, Color(0.85, 1.0, 0.85))
 	_label = Build.label(_root, "", Vector3(0.0, 4.1, 0.0), 44, Color(1.0, 0.95, 0.8))
 
 
@@ -75,6 +87,11 @@ func _process(delta: float) -> void:
 	if cooking:
 		_spoon.rotation.y += delta * 4.0
 	_label.text = _status()
+	_cook.visible = Game.has_upgrade("cook")
+	if _cook.visible:
+		_cook_label.text = Game.cook_status()
+		# The cook bobs up and down while it works.
+		_cook.position.y = 0.12 * absf(sin(_time * 6.0)) if cooking else 0.0
 
 
 func _status() -> String:

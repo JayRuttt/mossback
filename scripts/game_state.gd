@@ -50,6 +50,8 @@ var chute_items: Array = []          ## Food rolling down the vine chute: {"plan
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
 var belts: Array = []                ## Vine belts: {"from": {"kind", "index"}, "to": {...}, "items": [{"item", "time_left"}], "wait", "blocked"}
 var chute_to_pot: bool = false       ## True when the vine chute drops food in the cooking pot instead of the mouth.
+var cook_dish: String = ""           ## The dish the tinyfolk cook has been told to make, or "".
+var _cook_wait: float = 0.0
 var pot_items: Array = []            ## Raw plants waiting in the cooking pot.
 var pot_cooking: Dictionary = {}     ## What is bubbling: {"dish", "portions", "time_left"}, or empty.
 var pot_ready: Array = []            ## Finished dishes waiting in the pot to be taken.
@@ -85,6 +87,7 @@ func _process(delta: float) -> void:
 	_tick_hiccup(delta)
 	_tick_chute(delta)
 	_tick_pot(delta)
+	_tick_cook(delta)
 	_tick_belts(delta)
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
@@ -697,6 +700,11 @@ func request_buy(_actor_id: int, upgrade_id: String) -> bool:
 		return false
 	if stage < int(Balance.UPGRADES[upgrade_id]["min_stage"]):
 		return false
+	var needed: String = Balance.UPGRADES[upgrade_id].get("needs", "")
+	if needed != "" and not has_upgrade(needed):
+		toast.emit("You need the %s first." % Balance.UPGRADES[needed]["name"])
+		Sfx.play("error")
+		return false
 	var cost := upgrade_cost(upgrade_id)
 	if coins < cost:
 		Sfx.play("error")
@@ -893,6 +901,12 @@ func _pot_accepts(item_id: String, on_the_way: Array) -> bool:
 		return false
 	if pot_items.size() + on_the_way.size() >= Balance.POT_CAPACITY:
 		return false
+	if cook_order() != "":
+		# The cook only lets in what the ordered dish needs, in even shares, so
+		# one plant cannot fill the pot and crowd out the others.
+		var needs: Array = Balance.DISHES[cook_order()]["needs"]
+		var share: int = Balance.POT_CAPACITY / needs.size()
+		return needs.has(item_id) and pot_items.count(item_id) + on_the_way.count(item_id) < share
 	var kinds := pot_kinds()
 	for other in on_the_way:
 		if not kinds.has(other):
@@ -1147,6 +1161,76 @@ func request_pot_tip(actor_id: int) -> int:
 	return taken
 
 
+# ----------------------------------------------------------------- the cook --
+
+## The dish the cook is working on, or "" if there is no cook or no order.
+func cook_order() -> String:
+	if has_upgrade("cook") and has_upgrade("cooking_pot") and known_dishes.has(cook_dish):
+		return cook_dish
+	return ""
+
+
+## Tells the cook which dish to make. Pass "" (or the same dish again) to let it rest.
+func request_set_cook_dish(actor_id: int, dish_id: String) -> bool:
+	if not has_upgrade("cook"):
+		return false
+	if dish_id != "" and not known_dishes.has(dish_id):
+		if actor_id == PLAYER_ID:
+			toast.emit("The cook only makes dishes you have found yourself.")
+		return false
+	cook_dish = "" if dish_id == cook_dish else dish_id
+	_cook_wait = Balance.COOK_THINK_TIME
+	if actor_id == PLAYER_ID:
+		if cook_dish == "":
+			toast.emit("The cook puts its feet up.")
+		else:
+			toast.emit("The cook will make %s whenever the plants are in the pot." % Balance.item_name(cook_dish))
+		Sfx.play("click")
+	changed.emit()
+	return true
+
+
+## What the cook is doing, in a few words, for the sign over its head.
+func cook_status() -> String:
+	if not has_upgrade("cook"):
+		return ""
+	var dish_id := cook_order()
+	if dish_id == "":
+		return "Cook: no order yet (press B)"
+	if not pot_cooking.is_empty():
+		return "Cook: making %s" % Balance.item_name(dish_id)
+	if pot_ready.size() >= Balance.COOK_SHELF:
+		return "Cook: the pot is full of dishes"
+	for plant_id in Balance.DISHES[dish_id]["needs"]:
+		if not pot_items.has(plant_id):
+			return "Cook: waiting for %s" % Balance.item_name(plant_id)
+	return "Cook: getting ready..."
+
+
+func _tick_cook(delta: float) -> void:
+	var dish_id := cook_order()
+	if dish_id == "" or not pot_cooking.is_empty() or pot_ready.size() >= Balance.COOK_SHELF:
+		_cook_wait = Balance.COOK_THINK_TIME
+		return
+	var needs: Array = Balance.DISHES[dish_id]["needs"]
+	var portions: int = Balance.COOK_BATCH
+	for plant_id in needs:
+		portions = mini(portions, pot_items.count(plant_id))
+	if portions <= 0:
+		_cook_wait = Balance.COOK_THINK_TIME
+		return
+	_cook_wait -= delta
+	if _cook_wait > 0.0:
+		return
+	_cook_wait = Balance.COOK_THINK_TIME
+	for plant_id in needs:
+		for i in portions:
+			pot_items.erase(plant_id)
+	pot_cooking = {"dish": dish_id, "portions": portions, "by_cook": true,
+		"time_left": (Balance.POT_TIME + Balance.POT_TIME_PER_PORTION * (portions - 1)) * Balance.COOK_SLOWNESS}
+	changed.emit()
+
+
 func dish_count(dish_id: String) -> int:
 	return int(dish_counts.get(dish_id, 0))
 
@@ -1178,6 +1262,7 @@ func _tick_pot(delta: float) -> void:
 		return
 	var dish_id: String = pot_cooking["dish"]
 	var portions: int = pot_cooking["portions"]
+	var by_cook: bool = pot_cooking.get("by_cook", false)
 	pot_cooking = {}
 	for i in portions:
 		pot_ready.append(dish_id)
@@ -1190,9 +1275,10 @@ func _tick_pot(delta: float) -> void:
 			Balance.item_name(dish_id), int(Balance.DISHES[dish_id]["growth"]), Balance.RECIPE_REWARD])
 		if known_dishes.size() == Balance.DISH_ORDER.size():
 			toast.emit("The recipe book is full! Every dish found.")
-	else:
+	elif not by_cook:
 		toast.emit("%d x %s is ready in the pot." % [portions, Balance.item_name(dish_id)])
-	Sfx.play("buy")
+	if not by_cook:
+		Sfx.play("buy")
 	dish_cooked.emit(dish_id, portions, is_new)
 	changed.emit()
 
@@ -1276,6 +1362,7 @@ func _new_game_data() -> void:
 	bird_crops = {}
 	chute_items = []
 	belts = []
+	cook_dish = ""
 	chute_to_pot = false
 	pot_items = []
 	pot_cooking = {}
@@ -1312,6 +1399,7 @@ func save_game() -> void:
 		"chute_items": chute_items,
 		"belts": belts,
 		"chute_to_pot": chute_to_pot,
+		"cook_dish": cook_dish,
 		"pot_items": pot_items,
 		"pot_cooking": pot_cooking,
 		"pot_ready": pot_ready,
@@ -1391,6 +1479,9 @@ func load_game() -> void:
 		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
 			known_dishes.append(str(dish_id))
 	chute_to_pot = bool(data.get("chute_to_pot", false))
+	cook_dish = str(data.get("cook_dish", ""))
+	if not Balance.DISHES.has(cook_dish):
+		cook_dish = ""
 	for saved_belt in data.get("belts", []):
 		var from: Dictionary = saved_belt.get("from", {})
 		var to: Dictionary = saved_belt.get("to", {})
@@ -1416,6 +1507,7 @@ func load_game() -> void:
 	var cooking: Dictionary = data.get("pot_cooking", {})
 	if Balance.DISHES.has(cooking.get("dish", "")):
 		pot_cooking = {"dish": str(cooking["dish"]), "portions": int(cooking.get("portions", 1)),
+			"by_cook": bool(cooking.get("by_cook", false)),
 			"time_left": float(cooking.get("time_left", 1.0))}
 	if data.has("saved_at"):
 		apply_away_time(Time.get_unix_time_from_system() - float(data["saved_at"]))
