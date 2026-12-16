@@ -44,6 +44,8 @@ const PERCH_SPOTS := {
 ## Where the nose hair touches the ground, and where a sneeze lands you.
 const TICKLE_SPOT := Vector3(3.5, 0.0, -41.5)
 const TICKLE_RADIUS := 2.4
+## Where a vine belt drops food into the mouth.
+const BELT_MOUTH_SPOT := Vector3(-1.5, 2.4, -40.5)
 ## The cooking pot, on the ground between the mouth and the Beard Forest.
 const POT_SPOT := Vector3(-10.5, 0.0, -45.0)
 const SNEEZE_LANDING := Vector3(0.0, 0.0, 2.0)
@@ -113,6 +115,14 @@ static func tile_position(index: int, s: float) -> Vector3:
 	return Vector3(x, height(x, z, s) + 0.06, z)
 
 ## Turns a size-1 point on the ground into a real spot standing on the giant.
+## Where the cooking pot stands. It may sit on the edge of the giant's arm, so it
+## rests on whatever is there.
+static func pot_position(s: float) -> Vector3:
+	var place := POT_SPOT * s
+	place.y = maxf(0.0, height(place.x, place.z, s))
+	return place
+
+
 static func on_surface(point: Vector3, s: float) -> Vector3:
 	var x := point.x * s
 	var z := point.z * s

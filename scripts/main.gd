@@ -9,6 +9,7 @@ const BEETLES_SCRIPT := preload("res://scripts/beetles.gd")
 const BIRDS_SCRIPT := preload("res://scripts/birds.gd")
 const CHUTE_SCRIPT := preload("res://scripts/chute.gd")
 const POT_SCRIPT := preload("res://scripts/pot.gd")
+const BELTS_SCRIPT := preload("res://scripts/belts.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -19,6 +20,7 @@ var beetles: Node3D
 var birds: Node3D
 var chute: Node3D
 var pot: Node3D
+var belts: Node3D
 var hud: CanvasLayer
 
 var _stall: Node3D
@@ -85,6 +87,11 @@ func _ready() -> void:
 	pot.giant = giant
 	add_child(pot)
 
+	belts = BELTS_SCRIPT.new()
+	belts.name = "Belts"
+	belts.giant = giant
+	add_child(belts)
+
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0
 	_cutscene_camera.far = 1500.0
@@ -139,6 +146,11 @@ func open_shop() -> void:
 func actor_position(actor_id: int) -> Vector3:
 	if actor_id == Game.PLAYER_ID:
 		return player.global_position
+	if actor_id >= Game.FIRST_BELT_ID:
+		var belt_index := actor_id - Game.FIRST_BELT_ID
+		if belt_index < Game.belts.size():
+			return Game.belt_point(Game.belts[belt_index]["to"]) * giant.size - Vector3(0.0, 1.8, 0.0)
+		return giant.feed_spot()
 	if actor_id == Game.CHUTE_ID:
 		return chute.bottom_position() - Vector3(0.0, 1.4, 0.0)
 	return beetles.position_of(actor_id)

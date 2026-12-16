@@ -12,6 +12,7 @@ var _built := false
 var _path: Array = []     # the corner points of the chute, for a size-1 giant
 var _rolling: Array = []  # one little food model per item on its way down
 var _label: Label3D
+var _branch: Node3D   # the extra vine from the bottom of the chute to the cooking pot
 
 
 func _process(_delta: float) -> void:
@@ -40,7 +41,9 @@ func _process(_delta: float) -> void:
 		var along: float = 1.0 - clampf(entry["time_left"] / Balance.CHUTE_TIME, 0.0, 1.0)
 		model.position = _point_at(along) + Vector3(0.0, 0.3, 0.0)
 		model.rotation.x = along * 40.0
-	_label.text = "Vine chute" if Game.chute_items.is_empty() else "Vine chute\n%d rolling down" % Game.chute_items.size()
+	var title := "Vine chute (to the pot)" if Game.chute_to_pot else "Vine chute"
+	_label.text = title if Game.chute_items.is_empty() else "%s\n%d rolling down" % [title, Game.chute_items.size()]
+	_branch.visible = Game.chute_to_pot and Game.has_upgrade("cooking_pot")
 
 
 ## Where the top of the chute is (where you drop food in).
@@ -78,6 +81,19 @@ func _build() -> void:
 				rail.scale = Vector3(1.0, 1.0, 0.25)
 		# A knot of leaves at every corner hides the joins.
 		Build.sphere(self, 0.42, VINE, to, Vector3(1.0, 0.7, 1.0), 0.0, 8)
+
+	# A side branch from the bottom of the chute over to the cooking pot. It only
+	# shows when the chute is set to fill the pot.
+	_branch = Node3D.new()
+	add_child(_branch)
+	var start: Vector3 = _path[_path.size() - 1]
+	var finish: Vector3 = GiantShape.pot_position(1.0) + Vector3(0.0, 2.6, 0.0)
+	var middle: Vector3 = (start + finish) * 0.5 + Vector3(0.0, 1.0, -1.5)
+	for pair in [[start, middle], [middle, finish]]:
+		var vine := Build.cylinder(_branch, 0.2, 0.2, pair[0].distance_to(pair[1]), VINE_DARK)
+		vine.look_at_from_position((pair[0] + pair[1]) * 0.5, pair[1], Vector3.UP)
+		vine.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	Build.sphere(_branch, 0.36, VINE, middle, Vector3(1.0, 0.7, 1.0), 0.0, 8)
 
 	# The hopper at the top: a big leafy funnel to drop food into.
 	var top: Vector3 = _path[0]

@@ -246,6 +246,11 @@ const UPGRADES := {
 		"name": "Vine Chute", "cost": 220, "min_stage": 2,
 		"desc": "A slide from the giant's back to its mouth. Drop food in at the top and it rolls down by itself.",
 	},
+	"vine_belt": {
+		"name": "Vine Belt", "cost": 120, "min_stage": 2, "repeat": true,
+		"cost_growth": 1.5, "max": 6,
+		"desc": "A moving vine you lay yourself. Press V at a chest or the cooking pot, then V where it should go: the pot, the mouth, a chest or the chute.",
+	},
 	"cooking_pot": {
 		"name": "Cooking Pot", "cost": 250, "min_stage": 2,
 		"desc": "A big pot beside the giant's mouth. Drop in two or three different plants and stir them into a dish worth far more.",
@@ -290,7 +295,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot",
+	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]
@@ -353,7 +358,13 @@ const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its cro
 
 # --------------------------------------------------------------- vine chute --
 const CHUTE_TIME := 7.0     # seconds food takes to roll from the back to the mouth
-const CHUTE_REACH := 3.0    # how close you stand to the top to drop food in
+const CHUTE_REACH := 3.0
+
+
+# --------------------------------------------------------------- vine belts --
+const BELT_SPEED := 4.0       # metres per second that food rides along a belt
+const BELT_INTERVAL := 1.5    # seconds between one item setting off and the next
+const BELT_MAX_LENGTH := 36.0 # the longest belt you can lay, in metres (for a size-1 giant)    # how close you stand to the top to drop food in
 
 
 # ------------------------------------------------------------ away progress --

@@ -45,10 +45,7 @@ func _ready() -> void:
 
 ## Where the pot stands in the world right now (it moves out as the giant grows).
 func spot() -> Vector3:
-	var place: Vector3 = GiantShape.POT_SPOT * giant.size
-	# It may stand on the edge of the giant's arm, so sit it on whatever is there.
-	place.y = maxf(0.0, GiantShape.height(place.x, place.z, giant.size))
-	return place
+	return GiantShape.pot_position(giant.size)
 
 
 func _process(delta: float) -> void:

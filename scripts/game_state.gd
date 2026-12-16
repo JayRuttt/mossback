@@ -28,6 +28,7 @@ const PLAYER_ID := 1
 const FIRST_BEETLE_ID := 100
 const FIRST_BIRD_ID := 200
 const CHUTE_ID := 300               ## The vine chute "feeds" the giant under this id.
+const FIRST_BELT_ID := 400           ## Vine belts that end at the mouth feed the giant under 400, 401...
 const TOTAL_TILES := 38
 
 var coins: int = 0
@@ -47,6 +48,8 @@ var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. 
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
+var belts: Array = []                ## Vine belts: {"from": {"kind", "index"}, "to": {...}, "items": [{"item", "time_left"}], "wait", "blocked"}
+var chute_to_pot: bool = false       ## True when the vine chute drops food in the cooking pot instead of the mouth.
 var pot_items: Array = []            ## Raw plants waiting in the cooking pot.
 var pot_cooking: Dictionary = {}     ## What is bubbling: {"dish", "portions", "time_left"}, or empty.
 var pot_ready: Array = []            ## Finished dishes waiting in the pot to be taken.
@@ -82,6 +85,7 @@ func _process(delta: float) -> void:
 	_tick_hiccup(delta)
 	_tick_chute(delta)
 	_tick_pot(delta)
+	_tick_belts(delta)
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
@@ -334,7 +338,7 @@ func inventory(actor_id: int) -> Array:
 	return inventories[actor_id]
 
 func capacity(actor_id: int) -> int:
-	if actor_id == CHUTE_ID:
+	if actor_id == CHUTE_ID or actor_id >= FIRST_BELT_ID:
 		return 9999
 	if actor_id >= FIRST_BIRD_ID:
 		return 0   # birds carry seeds, not food
@@ -569,6 +573,17 @@ func request_pickup_chest(actor_id: int, chest_index: int) -> bool:
 			toast.emit("Empty the chest before picking it up.")
 			Sfx.play("error")
 		return false
+	# Any vine belt tied to this chest comes up with it, and later chests move up one.
+	for i in range(belts.size() - 1, -1, -1):
+		for end_name in ["from", "to"]:
+			var end: Dictionary = belts[i][end_name]
+			if end["kind"] == "chest" and end["index"] == chest_index:
+				_remove_belt(i)
+				break
+	for belt in belts:
+		for end_name in ["from", "to"]:
+			if belt[end_name]["kind"] == "chest" and belt[end_name]["index"] > chest_index:
+				belt[end_name]["index"] -= 1
 	chests.remove_at(chest_index)
 	Sfx.play("harvest")
 	changed.emit()
@@ -767,6 +782,218 @@ func _tick_mood(delta: float) -> void:
 
 
 ## Food in the vine chute rolls down, and is eaten when it reaches the bottom.
+# -------------------------------------------------------------- vine belts --
+
+func belts_in_pocket() -> int:
+	return upgrade_count("vine_belt") - belts.size()
+
+
+## Where one end of a belt is, for a size-1 giant (multiply by the giant's size).
+func belt_point(end: Dictionary) -> Vector3:
+	match end["kind"]:
+		"chest":
+			var chest: Dictionary = chests[end["index"]]
+			return Vector3(chest["x"], chest["y"], chest["z"]) + Vector3(0.0, 0.9, 0.0)
+		"pot":
+			return GiantShape.pot_position(1.0) + Vector3(0.0, 2.5, 0.0)
+		"chute":
+			return GiantShape.on_surface(GiantShape.CHUTE_TOP, 1.0) + Vector3(0.0, 1.5, 0.0)
+	return GiantShape.BELT_MOUTH_SPOT
+
+
+func belt_length(belt: Dictionary) -> float:
+	return belt_point(belt["from"]).distance_to(belt_point(belt["to"]))
+
+
+## Seconds one item takes to ride the whole belt.
+func belt_time(belt: Dictionary) -> float:
+	return maxf(1.0, belt_length(belt) / Balance.BELT_SPEED)
+
+
+func same_end(a: Dictionary, b: Dictionary) -> bool:
+	return a.get("kind", "") == b.get("kind", "?") and int(a.get("index", 0)) == int(b.get("index", 0))
+
+
+## The belt that starts at this spot, or -1. Each chest and the pot can have one.
+func belt_from(end: Dictionary) -> int:
+	for i in belts.size():
+		if same_end(belts[i]["from"], end):
+			return i
+	return -1
+
+
+func end_name(end: Dictionary) -> String:
+	match end.get("kind", ""):
+		"chest":
+			return "a chest"
+		"pot":
+			return "the cooking pot"
+		"chute":
+			return "the vine chute"
+	return "the mouth"
+
+
+## Lays a belt from a chest or the pot to the pot, the mouth, a chest or the chute.
+func request_add_belt(actor_id: int, from: Dictionary, to: Dictionary) -> bool:
+	var problem := ""
+	if belts_in_pocket() <= 0:
+		problem = "You have no vine belts left. The stall sells them."
+	elif not from.get("kind", "") in ["chest", "pot"]:
+		problem = "A belt has to start at a chest or the cooking pot."
+	elif same_end(from, to):
+		problem = "A belt needs two different ends."
+	elif belt_from(from) >= 0:
+		problem = "There is already a belt starting here."
+	elif to.get("kind", "") == "chute" and not has_upgrade("vine_chute"):
+		problem = "There is no vine chute yet."
+	elif belt_point(from).distance_to(belt_point(to)) > Balance.BELT_MAX_LENGTH:
+		problem = "Too far: a belt reaches %d metres. Use the vine chute to get down from the back." % int(Balance.BELT_MAX_LENGTH)
+	if problem != "":
+		if actor_id == PLAYER_ID:
+			toast.emit(problem)
+			Sfx.play("error")
+		return false
+	belts.append({"from": {"kind": from["kind"], "index": int(from.get("index", 0))},
+		"to": {"kind": to["kind"], "index": int(to.get("index", 0))},
+		"items": [], "wait": 0.0, "blocked": false})
+	if actor_id == PLAYER_ID:
+		toast.emit("Belt laid from %s to %s." % [end_name(from), end_name(to)])
+		Sfx.play("plant")
+	changed.emit()
+	return true
+
+
+## Rolls a belt back up. Anything riding on it goes back where it came from.
+func request_remove_belt(actor_id: int, belt_index: int) -> bool:
+	if belt_index < 0 or belt_index >= belts.size():
+		return false
+	_remove_belt(belt_index)
+	if actor_id == PLAYER_ID:
+		toast.emit("Belt rolled up. You carry %d." % belts_in_pocket())
+		Sfx.play("harvest")
+	changed.emit()
+	return true
+
+
+func _remove_belt(belt_index: int) -> void:
+	var belt: Dictionary = belts[belt_index]
+	for entry in belt["items"]:
+		if belt["from"]["kind"] == "chest":
+			chests[belt["from"]["index"]]["items"].append(entry["item"])
+		elif Balance.is_dish(entry["item"]):
+			pot_ready.append(entry["item"])
+		else:
+			pot_items.append(entry["item"])
+	belts.remove_at(belt_index)
+
+
+## Would the pot take this plant, counting what is already on its way there?
+func _pot_accepts(item_id: String, on_the_way: Array) -> bool:
+	if Balance.is_dish(item_id) or not pot_cooking.is_empty():
+		return false
+	if pot_items.size() + on_the_way.size() >= Balance.POT_CAPACITY:
+		return false
+	var kinds := pot_kinds()
+	for other in on_the_way:
+		if not kinds.has(other):
+			kinds.append(other)
+	return kinds.has(item_id) or kinds.size() < Balance.POT_KINDS
+
+
+## Everything riding towards the pot on any belt.
+func _heading_for_pot() -> Array:
+	var found: Array = []
+	for belt in belts:
+		if belt["to"]["kind"] == "pot":
+			for entry in belt["items"]:
+				found.append(entry["item"])
+	return found
+
+
+func _belt_accepts(belt: Dictionary, item_id: String, sending: bool) -> bool:
+	var to: Dictionary = belt["to"]
+	match to["kind"]:
+		"pot":
+			return _pot_accepts(item_id, _heading_for_pot() if sending else [])
+		"chest":
+			var riding: int = belt["items"].size() if sending else 0
+			return chests[to["index"]]["items"].size() + riding < Balance.CHEST_CAPACITY
+		"chute":
+			return has_upgrade("vine_chute")
+	return true
+
+
+## Takes the next thing off the start of a belt that its far end will accept.
+func _belt_take(belt: Dictionary) -> String:
+	var source: Array = pot_ready
+	if belt["from"]["kind"] == "chest":
+		source = chests[belt["from"]["index"]]["items"]
+	for i in range(source.size() - 1, -1, -1):
+		if _belt_accepts(belt, source[i], true):
+			var item_id: String = source[i]
+			source.remove_at(i)
+			return item_id
+	return ""
+
+
+func _belt_deliver(belt_index: int, item_id: String) -> bool:
+	var belt: Dictionary = belts[belt_index]
+	if not _belt_accepts(belt, item_id, false):
+		return false
+	match belt["to"]["kind"]:
+		"pot":
+			pot_items.append(item_id)
+		"chest":
+			chests[belt["to"]["index"]]["items"].append(item_id)
+		"chute":
+			chute_items.append({"plant": item_id, "time_left": Balance.CHUTE_TIME})
+		_:
+			inventory(FIRST_BELT_ID + belt_index).append(item_id)
+			request_feed(FIRST_BELT_ID + belt_index)
+	return true
+
+
+func _tick_belts(delta: float) -> void:
+	for belt_index in belts.size():
+		var belt: Dictionary = belts[belt_index]
+		var items: Array = belt["items"]
+		var stuck := false
+		var moved := false
+		# The item at the front arrives first. One that cannot be delivered waits
+		# at the end and holds up the belt until there is room.
+		for i in items.size():
+			items[i]["time_left"] = maxf(0.0, items[i]["time_left"] - delta)
+		while not items.is_empty() and items[0]["time_left"] <= 0.0:
+			if _belt_deliver(belt_index, items[0]["item"]):
+				items.remove_at(0)
+				moved = true
+			else:
+				stuck = true
+				break
+		belt["blocked"] = stuck
+		belt["wait"] = maxf(0.0, belt["wait"] - delta)
+		if not stuck and belt["wait"] <= 0.0:
+			var item_id := _belt_take(belt)
+			if item_id != "":
+				items.append({"item": item_id, "time_left": belt_time(belt)})
+				belt["wait"] = Balance.BELT_INTERVAL
+				moved = true
+		if moved:
+			changed.emit()
+
+
+## Switches the vine chute between feeding the mouth and filling the cooking pot.
+func request_toggle_chute_target(actor_id: int) -> bool:
+	if not has_upgrade("vine_chute") or not has_upgrade("cooking_pot"):
+		return false
+	chute_to_pot = not chute_to_pot
+	if actor_id == PLAYER_ID:
+		toast.emit("The vine chute now ends at %s." % ("the cooking pot" if chute_to_pot else "the mouth"))
+		Sfx.play("click")
+	changed.emit()
+	return true
+
+
 # ------------------------------------------------------------- cooking pot --
 
 ## The different plants in the pot, in the order they went in.
@@ -979,6 +1206,13 @@ func _tick_chute(delta: float) -> void:
 		if chute_items[i]["time_left"] <= 0.0:
 			arrived.append(chute_items[i]["plant"])
 			chute_items.remove_at(i)
+	if chute_to_pot and has_upgrade("cooking_pot"):
+		# Plants the pot can take go in the pot. Anything else is eaten as usual.
+		for i in range(arrived.size() - 1, -1, -1):
+			if _pot_accepts(arrived[i], []):
+				pot_items.append(arrived[i])
+				arrived.remove_at(i)
+				changed.emit()
 	if not arrived.is_empty():
 		request_feed(CHUTE_ID)
 
@@ -1041,6 +1275,8 @@ func _new_game_data() -> void:
 	beetle_jobs = []
 	bird_crops = {}
 	chute_items = []
+	belts = []
+	chute_to_pot = false
 	pot_items = []
 	pot_cooking = {}
 	pot_ready = []
@@ -1074,6 +1310,8 @@ func save_game() -> void:
 		"beetle_jobs": beetle_jobs,
 		"bird_crops": bird_crops,
 		"chute_items": chute_items,
+		"belts": belts,
+		"chute_to_pot": chute_to_pot,
 		"pot_items": pot_items,
 		"pot_cooking": pot_cooking,
 		"pot_ready": pot_ready,
@@ -1152,6 +1390,23 @@ func load_game() -> void:
 	for dish_id in data.get("known_dishes", []):
 		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
 			known_dishes.append(str(dish_id))
+	chute_to_pot = bool(data.get("chute_to_pot", false))
+	for saved_belt in data.get("belts", []):
+		var from: Dictionary = saved_belt.get("from", {})
+		var to: Dictionary = saved_belt.get("to", {})
+		var ok: bool = from.get("kind", "") in ["chest", "pot"] and to.get("kind", "") in ["chest", "pot", "mouth", "chute"]
+		for end in [from, to]:
+			if end.get("kind", "") == "chest" and (int(end.get("index", -1)) < 0 or int(end.get("index", -1)) >= chests.size()):
+				ok = false
+		if not ok or belts.size() >= upgrade_count("vine_belt"):
+			continue
+		var riding: Array = []
+		for entry in saved_belt.get("items", []):
+			if Balance.is_item(entry.get("item", "")):
+				riding.append({"item": str(entry["item"]), "time_left": float(entry.get("time_left", 0.0))})
+		belts.append({"from": {"kind": str(from["kind"]), "index": int(from.get("index", 0))},
+			"to": {"kind": str(to["kind"]), "index": int(to.get("index", 0))},
+			"items": riding, "wait": 0.0, "blocked": false})
 	for dish_id in data.get("dish_counts", {}):
 		if Balance.DISHES.has(dish_id):
 			dish_counts[dish_id] = int(data["dish_counts"][dish_id])
@@ -1287,6 +1542,7 @@ func _setup_controls() -> void:
 	_add_keys("place", [KEY_Q])
 	_add_keys("beetle_job", [KEY_R])
 	_add_keys("book", [KEY_B, KEY_TAB])
+	_add_keys("belt", [KEY_V])
 	_add_keys("menu", [KEY_ESCAPE])
 
 
