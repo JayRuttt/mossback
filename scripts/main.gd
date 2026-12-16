@@ -11,6 +11,7 @@ const CHUTE_SCRIPT := preload("res://scripts/chute.gd")
 const POT_SCRIPT := preload("res://scripts/pot.gd")
 const BELTS_SCRIPT := preload("res://scripts/belts.gd")
 const VILLAGE_SCRIPT := preload("res://scripts/village.gd")
+const KITCHENS_SCRIPT := preload("res://scripts/kitchens.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -102,6 +103,11 @@ func _ready() -> void:
 	village.name = "Village"
 	village.giant = giant
 	add_child(village)
+
+	var kitchens := KITCHENS_SCRIPT.new()
+	kitchens.name = "Kitchens"
+	kitchens.giant = giant
+	add_child(kitchens)
 
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0
