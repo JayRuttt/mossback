@@ -28,8 +28,36 @@ const PLANTS := {
 		"unlock": "honeybell_seeds", "word": "something sweet",
 		"likes": ["warm"], "hates": ["shady"],
 	},
+	# ---- The helper crops. Each is awkward by hand and shines once helpers tend it.
+	# A slow giant: takes minutes, worth a lot. Dull to wait for, ideal for beetles.
+	"sunmelon": {
+		"name": "Sunmelon", "grow_time": 150.0, "growth": 75.0, "sell": 70,
+		"unlock": "sunmelon_seeds", "word": "melon",
+		"likes": ["sunny"], "hates": ["damp"],
+	},
+	# A thirsty plant: it does not grow at all in dry soil. Wants a Waterer or sprinklers.
+	"dewcup": {
+		"name": "Dewcup", "grow_time": 40.0, "growth": 12.0, "sell": 12,
+		"unlock": "dewcup_seeds", "word": "something juicy",
+		"hates": ["shady"], "thirsty": true,
+	},
+	# A pick-again bush: it stays in the ground and fruits again after each picking.
+	"pipberry": {
+		"name": "Pipberry Bush", "grow_time": 60.0, "growth": 4.0, "sell": 4,
+		"unlock": "pipberry_seeds", "word": "pips",
+		"likes": ["sunny"], "regrow": 0.6,
+	},
+	# A good neighbour: worth little itself, but the patches beside it grow faster.
+	"humclover": {
+		"name": "Hum Clover", "grow_time": 30.0, "growth": 2.0, "sell": 2,
+		"unlock": "humclover_seeds", "word": "clover",
+		"likes": ["dry"], "helps_neighbours": true,
+	},
 }
-const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry"]
+const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry", "sunmelon", "dewcup", "pipberry", "humclover"]
+## Each Hum Clover next to a patch makes it grow this much faster (two at most count).
+const NEIGHBOUR_HELP := 0.25
+const NEIGHBOUR_HELP_MAX := 2
 
 ## Growth needed to finish each stage. When a stage fills, the giant stirs and grows.
 const STAGE_GOALS := [24.0, 400.0, 5000.0]
@@ -81,7 +109,7 @@ const MOOD_NAMES := [[0.3, "Grumpy"], [0.55, "Peckish"], [0.8, "Content"], [1.01
 ## The more different foods it remembers at once, the more growth every meal gives.
 const VARIETY_MEMORY := 150.0   # seconds a food stays "remembered"
 ## Growth multiplier for remembering 0, 1, 2, 3 (or more) different foods.
-const VARIETY_BONUS := [1.0, 1.0, 1.25, 1.5, 1.75]
+const VARIETY_BONUS := [1.0, 1.0, 1.25, 1.5, 1.75, 2.0]
 
 ## Storage chests: buy at the stall, press Q to put one down anywhere.
 const CHEST_CAPACITY := 40           # items one chest holds
@@ -146,6 +174,22 @@ const UPGRADES := {
 		"name": "Vine Chute", "cost": 220, "min_stage": 2,
 		"desc": "A slide from the giant's back to its mouth. Drop food in at the top and it rolls down by itself.",
 	},
+	"pipberry_seeds": {
+		"name": "Pipberry Cuttings", "cost": 180, "min_stage": 2,
+		"desc": "A bush (press 7). Slow to start, then fruits again and again without replanting. Likes sun.",
+	},
+	"humclover_seeds": {
+		"name": "Hum Clover Seeds", "cost": 200, "min_stage": 2,
+		"desc": "A good neighbour (press 8). Worth little, but the patches beside it grow 25% faster.",
+	},
+	"dewcup_seeds": {
+		"name": "Dewcup Seeds", "cost": 260, "min_stage": 2,
+		"desc": "A thirsty crop (press 6). Only grows in wet soil, so give it a Waterer beetle.",
+	},
+	"sunmelon_seeds": {
+		"name": "Sunmelon Seeds", "cost": 400, "min_stage": 2,
+		"desc": "A huge, slow crop (press 5). Takes minutes to grow and is worth a feast. Loves the sunny back.",
+	},
 	"trowel": {
 		"name": "Shiny Trowel", "cost": 120, "min_stage": 2,
 		"desc": "Every harvest gives 2 items instead of 1.",
@@ -171,6 +215,7 @@ const UPGRADES := {
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
 	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute",
+	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]
 

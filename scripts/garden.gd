@@ -105,6 +105,9 @@ func _process(delta: float) -> void:
 				squash = 1.0 + 0.1 * sin(_time * 5.0 + i)
 				plant_scale = 1.1
 			patch["plant"].scale = Vector3(plant_scale / sqrt(squash), plant_scale * squash, plant_scale / sqrt(squash))
+			# A thirsty plant in dry soil droops until someone waters it.
+			if progress < 1.0 and tile["water"] <= 0.0 and Balance.PLANTS[tile["plant"]].get("thirsty", false):
+				patch["plant"].scale = Vector3(plant_scale * 1.15, plant_scale * 0.6, plant_scale * 1.15)
 			# Shaken loose by a hiccup: it hops about and leans, begging to be picked.
 			if Game.is_tile_loose(i):
 				patch["plant"].position.y = 0.07 + 0.45 * absf(sin(_time * 6.0 + i))

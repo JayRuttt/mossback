@@ -187,9 +187,8 @@ func _find_action() -> Dictionary:
 			if problem != "":
 				return {"type": "none", "text": problem + " Pick another seed."}
 			var text := "Plant %s" % Balance.PLANTS[selected_seed]["name"]
-			var feeling := Game.place_feeling(nearest, selected_seed)
-			if feeling != "":
-				text += "\nIt %s" % feeling
+			for note in Game.plant_notes(nearest, selected_seed):
+				text += "\n" + note
 			return {"type": "plant", "tile": nearest, "text": text}
 		var plant_name: String = Balance.PLANTS[tile["plant"]]["name"]
 		if tile["progress"] >= 1.0:
@@ -197,11 +196,13 @@ func _find_action() -> Dictionary:
 				return {"type": "none", "text": "Hands full! Feed the giant or sell at the stall."}
 			return {"type": "harvest", "tile": nearest, "text": ("Pick %s (shaken loose: bonus!)" if Game.is_tile_loose(nearest) else "Pick %s") % plant_name}
 		if Game.has_upgrade("watering_can") and not Game.has_upgrade("sprinkler") and tile["water"] < 10.0:
-			return {"type": "water", "tile": nearest, "text": "Water the %s" % plant_name}
+			var water_text := "Water the %s" % plant_name
+			if tile["water"] <= 0.0 and Balance.PLANTS[tile["plant"]].get("thirsty", false):
+				water_text += "\nThirsty: it will not grow until the soil is wet"
+			return {"type": "water", "tile": nearest, "text": water_text}
 		var growing := "%s is growing... %d%%" % [plant_name, int(tile["progress"] * 100.0)]
-		var how := Game.place_feeling(nearest, tile["plant"])
-		if how != "":
-			growing += "\nIt %s" % how
+		for note in Game.plant_notes(nearest, tile["plant"]):
+			growing += "\n" + note
 		return {"type": "none", "text": growing}
 
 	# 2. A storage chest?

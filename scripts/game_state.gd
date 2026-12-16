@@ -197,6 +197,63 @@ func place_speed(tile_index: int, plant_id: String) -> float:
 	return speed
 
 
+## Extra lines for the prompt about a plant on a patch: its special habit, and any
+## help it is getting from the patches beside it.
+func plant_notes(tile_index: int, plant_id: String) -> Array:
+	var notes: Array = []
+	var feeling := place_feeling(tile_index, plant_id)
+	if feeling != "":
+		notes.append("It " + feeling)
+	var info: Dictionary = Balance.PLANTS[plant_id]
+	if info.get("thirsty", false):
+		if tiles[tile_index]["water"] > 0.0:
+			notes.append("Thirsty: growing while the soil is wet")
+		else:
+			notes.append("Thirsty: it will not grow until the soil is watered")
+	if info.get("regrow", 0.0) > 0.0:
+		notes.append("A bush: it fruits again after each picking")
+	if info.get("helps_neighbours", false):
+		notes.append("A good neighbour: patches beside it grow %d%% faster" % int(Balance.NEIGHBOUR_HELP * 100.0))
+	var help := neighbour_speed(tile_index)
+	if help > 1.0:
+		notes.append("Hum Clover next door: grows x%.2f" % help)
+	return notes
+
+
+## The patches right next to this one (left, right, in front, behind) in its region.
+func neighbours(index: int) -> Array:
+	var columns := 4 if is_beard_tile(index) else 6
+	var first := Balance.BEARD_START if is_beard_tile(index) else 0
+	var last := TOTAL_TILES - 1 if is_beard_tile(index) else Balance.BEARD_START - 1
+	var local := index - first
+	var found: Array = []
+	if local % columns > 0:
+		found.append(index - 1)
+	if local % columns < columns - 1:
+		found.append(index + 1)
+	for other in [index - columns, index + columns]:
+		if other >= first and other <= last:
+			found.append(other)
+	# The Heart Plains are a separate block of ground from the main meadow.
+	var kept: Array = []
+	for other in found:
+		var same_block: bool = is_beard_tile(index) or (
+			(other >= Balance.HEART_PLAINS_START) == (index >= Balance.HEART_PLAINS_START))
+		if same_block and is_tile_unlocked(other):
+			kept.append(other)
+	return kept
+
+
+## How much faster a patch grows because of helpful plants beside it.
+func neighbour_speed(index: int) -> float:
+	var helpers := 0
+	for other in neighbours(index):
+		var plant_id: String = tiles[other]["plant"]
+		if plant_id != "" and Balance.PLANTS[plant_id].get("helps_neighbours", false):
+			helpers += 1
+	return 1.0 + Balance.NEIGHBOUR_HELP * mini(helpers, Balance.NEIGHBOUR_HELP_MAX)
+
+
 ## A few plain words on how a plant feels about a patch, for the prompt.
 ## For example "loves it here (shady, damp): grows x1.96".
 func place_feeling(tile_index: int, plant_id: String) -> String:
@@ -359,8 +416,12 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 		amount += Balance.HICCUP_BONUS   # shaken loose by a hiccup: a bonus harvest
 	for i in mini(amount, room):
 		bag.append(tile["plant"])
-	tile["plant"] = ""
-	tile["progress"] = 0.0
+	var regrow: float = Balance.PLANTS[tile["plant"]].get("regrow", 0.0)
+	if regrow > 0.0:
+		tile["progress"] = regrow   # a bush stays put and fruits again
+	else:
+		tile["plant"] = ""
+		tile["progress"] = 0.0
 	tile["loose"] = 0.0
 	tile["fertility"] = minf(1.0, tile["fertility"] + Balance.FERTILITY_PER_HARVEST)
 	stats["harvested"] += 1
@@ -617,7 +678,9 @@ func _tick_garden(delta: float) -> void:
 			speed *= Balance.WATER_SPEED
 		speed *= 1.0 + Balance.FERTILITY_SPEED_BONUS * tile["fertility"]
 		speed *= mood_speed()
-		speed *= place_speed(i, tile["plant"])
+		speed *= place_speed(i, tile["plant"]) * neighbour_speed(i)
+		if Balance.PLANTS[tile["plant"]].get("thirsty", false) and tile["water"] <= 0.0:
+			continue   # a thirsty plant waits for water
 		tile["progress"] = minf(1.0, tile["progress"] + speed * delta)
 		if tile["progress"] >= 1.0:
 			tile_changed.emit(i)
@@ -864,7 +927,9 @@ func apply_away_time(seconds: float) -> void:
 			var plant_id: String = tiles[i]["plant"]
 			if plant_id == "":
 				continue
-			var rate := per_pick / _away_grow_time(i, plant_id)
+			# A bush only has to regrow its fruit, not the whole plant.
+			var regrow_share: float = 1.0 - float(Balance.PLANTS[plant_id].get("regrow", 0.0))
+			var rate: float = per_pick / (_away_grow_time(i, plant_id) * regrow_share)
 			made_per_second += rate
 			growth_per_second += rate * float(Balance.PLANTS[plant_id]["growth"])
 		var trip := Balance.AWAY_TRIP_CHUTE if has_upgrade("vine_chute") else Balance.AWAY_TRIP_WALK
@@ -902,7 +967,17 @@ func _away_grow_time(tile_index: int, plant_id: String) -> float:
 	var time: float = float(Balance.PLANTS[plant_id]["grow_time"])
 	if has_upgrade("sprinkler") or is_beard_tile(tile_index):
 		time /= Balance.WATER_SPEED
-	return time / place_speed(tile_index, plant_id)
+	if Balance.PLANTS[plant_id].get("thirsty", false) and not has_upgrade("sprinkler") \
+			and not is_beard_tile(tile_index) and not _has_waterer():
+		return INF   # nobody to water it, so it waits
+	return time / (place_speed(tile_index, plant_id) * neighbour_speed(tile_index))
+
+
+func _has_waterer() -> bool:
+	for index in upgrade_count("beetle"):
+		if beetle_job(index) == "water":
+			return true
+	return false
 
 
 ## Wipes the save and starts again from bare rock.
@@ -932,6 +1007,10 @@ func _setup_controls() -> void:
 	_add_keys("seed_2", [KEY_2])
 	_add_keys("seed_3", [KEY_3])
 	_add_keys("seed_4", [KEY_4])
+	_add_keys("seed_5", [KEY_5])
+	_add_keys("seed_6", [KEY_6])
+	_add_keys("seed_7", [KEY_7])
+	_add_keys("seed_8", [KEY_8])
 	_add_keys("place", [KEY_Q])
 	_add_keys("beetle_job", [KEY_R])
 	_add_keys("menu", [KEY_ESCAPE])

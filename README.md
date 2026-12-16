@@ -27,7 +27,7 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | Shift (hold) | Run |
 | Space | Jump |
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
-| 1 2 3 4 | Choose which seed to plant |
+| 1 to 8 | Choose which seed to plant |
 | Q | Put down a storage chest, or pick up an empty one |
 | R | Change the job of the beetle you are standing next to |
 | Esc | Pause and free the mouse |
@@ -58,6 +58,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - After the first growth the stall sells a Beard Comb. It opens the Beard Forest, a
   second garden on the ground beside the mouth. It is always damp, and Beardberries
   grow nowhere else.
+- Four helper crops from the stall are built for automation: the Pipberry Bush fruits
+  again and again, Hum Clover makes the patches beside it grow faster, Dewcup only
+  grows in wet soil, and the Sunmelon takes minutes but is worth a feast.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in
