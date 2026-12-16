@@ -167,6 +167,35 @@ func roll(seconds: float) -> void:
 	tween.tween_callback(func(): rotation.z = 0.0)
 
 
+## The ending: both eyes open and stay open.
+func wake_up() -> void:
+	_eyeball.visible = true
+	_eyelid_right.visible = false
+	_eyelid_left.visible = false
+	var left := Node3D.new()
+	left.position = Vector3(-3.3, 7.5, -6.5)
+	_head.add_child(left)
+	Build.sphere(left, 1.1, Color(0.97, 0.95, 0.85), Vector3.ZERO, Vector3(1.0, 0.8, 0.6))
+	Build.sphere(left, 0.5, Color(0.2, 0.17, 0.17), Vector3(-0.1, -0.1, -0.5), Vector3(1.0, 1.0, 0.5))
+	_snore_timer = 9999.0
+	_snore_player.stop()
+
+
+## The ending: the giant gets two stubby legs and tips up onto them. `upright`
+## goes from 0 (lying down) to 1 (standing).
+func add_legs() -> void:
+	for side in [-1.0, 1.0]:
+		var leg := Build.cylinder(self, 4.6 * size, 5.4 * size, 14.0 * size, STONE_DARK,
+			Vector3(7.5 * side, 3.0, 31.0) * size)
+		leg.rotation_degrees.x = 90.0
+		Build.sphere(leg, 6.0 * size, STONE, Vector3(0.0, -7.0, -1.5) * size, Vector3(1.0, 0.6, 1.3))
+
+
+func stand(upright: float) -> void:
+	rotation.x = deg_to_rad(76.0) * upright
+	position.y = 38.0 * size * sin(rotation.x)
+
+
 func stir(seconds: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(self, "_stir", 1.0, seconds * 0.35).set_trans(Tween.TRANS_SINE)

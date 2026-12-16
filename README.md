@@ -104,6 +104,10 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - The Belly Wetland has two plants of its own, Bog Lily and Mud Bean, and there
   are two more kitchen crops, Frost Mint and Cocoa Burr. That makes 16 plants, 20
   dishes and 5 feasts.
+- After the roll there is one last, very long growth bar. Fill it and the giant wakes
+  up, stands, and walks off down the valley with your garden on its back. An ending
+  screen shows your numbers. You can keep the garden (the giant comes back for a nap)
+  or start a new one.
 - The pause menu (Esc) has settings: volume, how loud the snoring is, mouse speed,
   flipping the mouse up and down, and fullscreen. They are remembered, and "Start
   over" does not reset them.

@@ -136,6 +136,7 @@ func _ready() -> void:
 	Game.hiccuped.connect(_on_hiccuped)
 	Game.sneezed.connect(_on_sneezed)
 	Game.game_reset.connect(_on_game_reset)
+	Game.woke.connect(_play_wake_cutscene)
 
 
 func _process(delta: float) -> void:
@@ -316,6 +317,78 @@ func _play_growth_cutscene() -> void:
 	# A very big meal can fill two stages at once. If so, play it again.
 	if not is_equal_approx(giant.size, Game.giant_scale()):
 		_play_growth_cutscene()
+
+
+# --------------------------------------------------------------- the ending --
+
+## The giant wakes up, stands (the garden still on its back) and walks off down
+## the valley. Then the ending screen.
+func _play_wake_cutscene() -> void:
+	while _cutscene_running:        # a growth cutscene may still be playing
+		await get_tree().create_timer(0.5).timeout
+	_cutscene_running = true
+	player.frozen = true
+	hud.set_cutscene(true)
+	await get_tree().create_timer(1.2).timeout
+	var s: float = giant.size
+
+	# 1. Pull back to a shot of the face. The ground shakes and both eyes open.
+	_cutscene_camera.global_transform = player.camera.global_transform
+	_cutscene_camera.make_current()
+	var face_shot := Transform3D(Basis(), Vector3(30.0, 14.0, -78.0) * s).looking_at(Vector3(0.0, 6.0, -30.0) * s)
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(_cutscene_camera, "global_transform", face_shot, 2.4)
+	await tween.finished
+	Sfx.play("rumble", 3.0, 0.0)
+	_shake = 3.0
+	giant.stir(3.0)
+	await get_tree().create_timer(3.2).timeout
+	giant.wake_up()
+	Sfx.play("stage", 0.0, 0.0)
+	hud.show_banner("It is waking up!", 3.0)
+	await get_tree().create_timer(1.6).timeout
+	giant.sleep_talk("...oh. Good morning!", 6.0)
+	await get_tree().create_timer(2.4).timeout
+
+	# 2. A white flash hides the tidying up: helpers step off, the garden stays on.
+	await hud.fade(1.0, 0.7)
+	for node in [get_node("Chests"), beetles, birds, chute, pot, belts, helpers, get_node("Kitchens"), _signpost, player]:
+		node.visible = false
+	for index in range(Balance.BEARD_START, Game.TOTAL_TILES):
+		garden.patch_root(index).visible = false
+	garden.reparent(giant)
+	giant.add_legs()
+	player.global_position = Vector3(0.0, 1.0, 150.0) * s
+	_cutscene_camera.global_transform = Transform3D(Basis(), Vector3(34.0, 10.0, 132.0) * s).looking_at(
+		Vector3(0.0, 30.0, 0.0) * s)
+	await hud.fade(0.0, 0.7)
+
+	# 3. It heaves itself upright...
+	Sfx.play("rumble", 4.0, 0.0)
+	_shake = 4.0
+	var rise := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	rise.tween_method(giant.stand, 0.0, 1.0, 4.5)
+	await rise.finished
+	hud.show_banner("The giant is awake!\nOff it goes, garden and all.", 6.0)
+	await get_tree().create_timer(1.2).timeout
+
+	# 4. ...and stomps away down the valley.
+	var base_y: float = giant.position.y
+	var walk := create_tween()
+	walk.tween_method(func(t: float):
+		var swing := sin(t * PI * 9.0)
+		giant.position = Vector3(swing * 3.0 * s, base_y + absf(swing) * 3.0 * s, -230.0 * s * t * t)
+		giant.rotation.z = deg_to_rad(5.0) * swing, 0.0, 1.0, 9.0)
+	for step in 9:
+		Sfx.play("rumble", 0.0, 0.0)
+		_shake = 1.0
+		await get_tree().create_timer(1.0).timeout
+
+	# 5. The ending screen.
+	await hud.fade(1.0, 1.2)
+	_cutscene_camera.h_offset = 0.0
+	_cutscene_camera.v_offset = 0.0
+	hud.show_ending()
 
 
 # ---------------------------------------------------------------- the world --
