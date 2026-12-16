@@ -124,6 +124,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - The pause menu (Esc) has settings: volume, music, birds and weather, how loud the
   snoring is, mouse speed, flipping the mouse up and down, and fullscreen. They are
   remembered, and "Start over" does not reset them.
+- The giant's face shows how it feels: a frown when it is grumpy, a smile and rosy
+  cheeks when it is blissful. Keep gardening a patch and moss, grass and flowers spread
+  out round it.
 - Two gentle songs take turns while you garden, with a quiet gap between them. Birds
   and a breeze play in the background, and rain in the Rainy Hollow.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
@@ -148,7 +151,8 @@ The game saves by itself. "Start over" in the pause menu wipes the save.
 ## Changing things
 
 The people, the plants, the trees and the buildings are real 3D models in the `assets`
-folder. The giant and the helpers (beetles, birds, snails, moths) are still made in code
+folder. The giant is made in code: its body is a shape worked out with maths and its head
+is built from boulders. The helpers (beetles, birds, snails, moths) are still made in code
 from simple shapes.
 All the files are in the `scripts` folder, and each one starts with a plain-English note.
 
@@ -158,7 +162,8 @@ All the files are in the `scripts` folder, and each one starts with a plain-Engl
   Change a number, press Play, and see how it feels.
 - `game_state.gd` holds the game's data and rules (coins, growth, soil, saving).
 - `giant_shape.gd` is the shape of the giant's body. `giant.gd` builds it and makes it
-  breathe, chew and snore.
+  breathe, chew and snore, and bends its face to show its mood. `rocks.gd` makes the
+  boulders the head is built from.
 - `player.gd` is the gardener and the camera. `beetles.gd` is the helpers.
 - `characters.gd` loads the character models and plays their animations.
 - `effects.gd` makes the little puffs of dust, soil and leaves.

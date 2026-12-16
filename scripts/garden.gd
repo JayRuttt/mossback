@@ -8,6 +8,9 @@ const SOIL_WET := Color(0.33, 0.24, 0.18)
 const SOIL_RICH := Color(0.3, 0.42, 0.2)
 const BEARD_TANGLE := Color(0.6, 0.7, 0.5)
 const RUBBLE := Color(0.5, 0.5, 0.49)
+const MOSS_THIN := Color(0.42, 0.55, 0.32)
+const MOSS_THICK := Color(0.34, 0.6, 0.24)
+const LIFE_LEVELS := 5      ## How many steps of moss and flowers a patch goes through.
 
 var giant: Node3D
 
@@ -31,8 +34,13 @@ func rebuild() -> void:
 		var root := Node3D.new()
 		root.position = GiantShape.tile_position(i, s)
 		add_child(root)
-		var patch := {"root": root, "plant_id": "", "plant": null, "soil": null, "pop": 0.0, "marker": null, "bonus": null}
+		var patch := {"root": root, "plant_id": "", "plant": null, "soil": null, "pop": 0.0, "marker": null, "bonus": null,
+			"life": null, "life_level": -1}
 		if Game.is_tile_unlocked(i):
+			# Moss and flowers spread out from here the more you garden (see _grow_life).
+			var life := Node3D.new()
+			root.add_child(life)
+			patch["life"] = life
 			var soil := Build.cylinder(root, 1.15, 1.25, 0.14, SOIL_DRY)
 			soil.material_override = soil.material_override.duplicate()
 			patch["soil"] = soil
@@ -133,9 +141,53 @@ func _process(delta: float) -> void:
 			patch["marker"].visible = tile["plant"] == "" and Game.stats["planted"] < 6
 			patch["marker"].position.y = 1.6 + 0.15 * sin(_time * 3.0 + i)
 
+		# Life spreads out from soil you keep gardening: every couple of harvests the
+		# moss round the patch creeps further and more grass and flowers come up.
+		var level := int(tile["fertility"] * LIFE_LEVELS + 0.001)
+		if patch["life"] and level != patch["life_level"]:
+			_grow_life(i, patch, level)
+
 		# Soil gets darker when wet and greener as it gets richer.
 		if patch["soil"]:
 			var color := SOIL_DRY.lerp(SOIL_RICH, tile["fertility"] * 0.7)
 			if tile["water"] > 0.0:
 				color = color.lerp(SOIL_WET, 0.6)
 			patch["soil"].material_override.albedo_color = color
+
+
+
+## Builds the moss, grass and flowers round one patch. `level` runs from 0 (bare
+## stone) to LIFE_LEVELS (a little meadow that joins up with its neighbours).
+func _grow_life(index: int, patch: Dictionary, level: int) -> void:
+	var grew: bool = patch["life_level"] >= 0 and level > patch["life_level"]
+	patch["life_level"] = level
+	var life: Node3D = patch["life"]
+	var root: Node3D = patch["root"]
+	for child in life.get_children():
+		child.queue_free()
+	if level <= 0:
+		return
+	var random := RandomNumberGenerator.new()
+	random.seed = 100 + index
+	# A skirt of moss that widens as the soil gets richer. (Each one sits at a very
+	# slightly different height, so two that overlap do not flicker.)
+	var reach := 1.5 + 0.27 * level
+	var moss := Rocks.boulder(life, 1.0, MOSS_THIN.lerp(MOSS_THICK, float(level) / LIFE_LEVELS),
+		Vector3(0.0, -0.025 + 0.004 * (index % 5), 0.0), Vector3(reach, 0.03, reach), index, 0.11, 0.0, 2)
+	moss.rotation.y = index * 1.3
+	var petals := [Color(1.0, 0.85, 0.3), Color(1.0, 0.6, 0.7), Color(0.95, 0.95, 1.0), Color(0.7, 0.6, 1.0)]
+	for k in level * 2:
+		var angle := random.randf() * TAU
+		var far := random.randf_range(1.55, 1.75 + 0.2 * level)
+		var turn := random.randf() * TAU
+		var big := random.randf_range(0.7, 1.1)
+		# Stand it on the giant, which is not quite flat.
+		var x := root.position.x + cos(angle) * far
+		var z := root.position.z + sin(angle) * far
+		var spot := Vector3(cos(angle) * far, GiantShape.height(x, z, giant.size) - root.position.y, sin(angle) * far)
+		if k % 3 == 1:
+			Models.place(life, "nature/Flowers.glb", spot, big, turn, {"Cyan": petals[(index + k) % 4], "Yellow": Color(1.0, 0.8, 0.3)})
+		else:
+			Models.place(life, "nature/Grass_Short.glb", spot, big * 1.1, turn)
+	if grew:
+		Effects.burst(self, root.global_position + Vector3(0.0, 0.3, 0.0), Effects.LEAF, 12, 3.0, 0.14)

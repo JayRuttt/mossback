@@ -650,7 +650,7 @@ func _build_belly_wetland() -> void:
 	_belly_bulge = Node3D.new()
 	_belly_bulge.position = Vector3.ZERO
 	_belly.add_child(_belly_bulge)
-	Build.sphere(_belly_bulge, 9.0, Color(0.72, 0.78, 0.82), center + Vector3(-4.0, 0.5, 0.0), Vector3(1.25, 0.5, 1.2), 0.0, 18)
+	Rocks.boulder(_belly_bulge, 9.0, GIANT_SCRIPT.STONE, center + Vector3(-4.0, 0.5, 0.0), Vector3(1.25, 0.5, 1.2), 90, 0.04, 0.35, 3)
 	_belly_open = Node3D.new()
 	_belly.add_child(_belly_open)
 	var mud := Color(0.36, 0.42, 0.3)
