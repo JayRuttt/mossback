@@ -104,9 +104,9 @@ func _process(delta: float) -> void:
 	if Game.craving != "":
 		_craving_label.visible = true
 		var progress := "met!" if Game.is_craving_met() else "%d / %d fed" % [
-			Game.craving_fed, Balance.CRAVING_NEED]
+			Game.craving_fed, Game.craving_need()]
 		_craving_label.text = "Dreaming of %s: x%.2f growth, %s (%ds)" % [
-			Balance.PLANTS[Game.craving]["name"], Game.craving_bonus(), progress,
+			Game.craving_name(), Game.craving_bonus(), progress,
 			int(Game.craving_time_left)]
 	elif Game.craving_streak > 0:
 		_craving_label.visible = true

@@ -68,6 +68,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   recipe is just mush: nothing is lost, press Q to take the plants back out.
 - The recipe book (B) lists the dishes you have found and gives hints for the rest.
   The tinyfolk pay 40 coins for every new recipe.
+- Once you own the Cooking Pot, about half of the giant's cravings are for a dish.
+  A dish craving lasts three minutes, needs two of the dish, and pays triple. If it
+  dreams of a dish you have not found, the recipe book's hints will help.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

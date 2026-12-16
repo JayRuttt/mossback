@@ -190,6 +190,13 @@ const CRAVING_NEED := 3
 const CRAVING_STREAK_STEP := 0.25
 const CRAVING_STREAK_CAP := 8
 const MOOD_FOR_MEETING_CRAVING := 0.15   # extra mood when a craving is met
+## Dish cravings: once you own the cooking pot, this share of cravings are for a dish
+## you could cook with the seeds you own. They last longer, need fewer, and pay more.
+const DISH_CRAVING_CHANCE := 0.5
+const DISH_CRAVING_BONUS := 3.0
+const DISH_CRAVING_LENGTH := 180.0
+const DISH_CRAVING_NEED := 2
+const MOOD_FOR_MEETING_DISH_CRAVING := 0.3
 const CRAVING_GAP_MIN := 70.0
 const CRAVING_GAP_MAX := 130.0
 
