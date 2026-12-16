@@ -25,6 +25,17 @@ const BEARD_CENTER := Vector3(-9.0, 0.0, -53.0)
 const SPAWN_SPOT := Vector3(1.5, 0.0, 5.0)
 ## The beetle nest, on the giant's back behind the garden.
 const NEST_SPOT := Vector3(0.0, 0.0, 17.5)
+## The top of the vine chute, on the back near the neck, and the corners of its way
+## down round the side of the head. A height of -1 means "on the giant's surface".
+const CHUTE_TOP := Vector3(11.5, 0.0, -5.0)
+const CHUTE_PATH := [
+	Vector3(12.0, -1.0, -12.0),
+	Vector3(12.5, -1.0, -18.0),
+	Vector3(12.0, 8.5, -25.0),
+	Vector3(10.5, 6.5, -32.0),
+	Vector3(7.0, 4.6, -38.0),
+	Vector3(2.8, 3.3, -40.0),
+]
 ## Where each region's seed bird perch stands.
 const PERCH_SPOTS := {
 	"back": Vector3(10.5, 0.0, 15.5),
