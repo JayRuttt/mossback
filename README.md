@@ -93,6 +93,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   batch. The stew-maker makes soups, stews and drinks eight at a time. The pickler
   turns three of any one plant into a Pickle Jar, which answers any craving. Give
   them plants with E or by vine belt, and press R to change what they make.
+- The Feast Table in the village lays dishes out together as a feast worth far
+  more than its parts. Press R at it to choose the feast, then bring the dishes by
+  hand or run a vine belt from each kitchen to the table.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

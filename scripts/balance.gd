@@ -147,7 +147,25 @@ const DISHES := {
 		"name": "Pickle Jar", "needs": [], "growth": 12.0, "sell": 10, "wild": true,
 		"word": "pickles", "color": Color(0.6, 0.75, 0.35),
 	},
+	# ---- Feasts: big dishes made from other dishes, at the Feast Table in the village.
+	"picnic_basket": {
+		"name": "Picnic Basket", "needs": ["glowmoss_soup", "honey_moss_cake"], "growth": 150.0, "sell": 135,
+		"word": "a picnic", "color": Color(0.85, 0.75, 0.45),     # dishes inside: 60
+	},
+	"tea_party": {
+		"name": "Tea Party", "needs": ["dew_tea", "berry_candy"], "growth": 340.0, "sell": 300,
+		"word": "a tea party", "color": Color(0.8, 0.6, 0.9),      # dishes inside: 137
+	},
+	"harvest_supper": {
+		"name": "Harvest Supper", "needs": ["honey_bread", "pepper_soup", "beard_jam"], "growth": 650.0, "sell": 580,
+		"word": "supper", "color": Color(0.9, 0.5, 0.3),           # dishes inside: 255
+	},
+	"giant_banquet": {
+		"name": "Giant's Banquet", "needs": ["giant_pizza", "pip_tart", "melon_float"], "growth": 1800.0, "sell": 1600,
+		"word": "a banquet", "color": Color(1.0, 0.85, 0.4),       # dishes inside: 690
+	},
 }
+const FEAST_ORDER := ["picnic_basket", "tea_party", "harvest_supper", "giant_banquet"]
 const DISH_ORDER := ["glowmoss_soup", "honey_moss_cake", "forest_stew", "beard_jam", "pip_pie", "dew_tea", "melon_feast",
 	"pepper_soup", "honey_bread", "fizzy_dew", "berry_candy", "giant_pizza", "pip_tart", "melon_float"]
 ## The pot holds this many raw plants, of at most this many different kinds.
@@ -182,7 +200,7 @@ static func item_name(id: String) -> String:
 
 ## Every item id, plants first, for lists that show what is in a chest or a pot.
 static func item_order() -> Array:
-	return PLANT_ORDER + DISH_ORDER
+	return PLANT_ORDER + DISH_ORDER + ["pickle_jar"] + FEAST_ORDER
 
 
 ## Each Hum Clover next to a patch makes it grow this much faster (two at most count).
@@ -348,6 +366,10 @@ const UPGRADES := {
 		"name": "Village Pickler", "cost": 700, "min_stage": 3, "needs": "cooking_pot",
 		"desc": "A pickler rolls a barrel into the village. Three of any one plant make a Pickle Jar, which the giant accepts in place of whatever it is craving.",
 	},
+	"feast_table": {
+		"name": "Feast Table", "cost": 1500, "min_stage": 3, "needs": "cooking_pot",
+		"desc": "A long table in the village where dishes are laid out together as a feast. A feast is worth far more than its dishes. Press R at it to choose the feast.",
+	},
 	"vine_belt": {
 		"name": "Vine Belt", "cost": 120, "min_stage": 2, "repeat": true,
 		"cost_growth": 1.5, "max": 6,
@@ -411,7 +433,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook", "baker", "stewmaker", "pickler",
+	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook", "baker", "stewmaker", "pickler", "feast_table",
 	"pepperpod_seeds", "doughroot_seeds", "fizzcap_spores", "sugarreed_seeds",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
@@ -500,8 +522,13 @@ const KITCHENS := {
 		"name": "the pickler", "title": "Pickler's Barrel", "upgrade": "pickler", "spot": Vector3(25.0, 0.0, -67.5),
 		"dishes": ["pickle_jar"], "batch": 4, "time": 1.0, "extra": 0,
 	},
+	# The feast table is a kitchen that takes dishes instead of plants.
+	"feast": {
+		"name": "the feast table", "title": "Feast Table", "upgrade": "feast_table", "spot": Vector3(12.0, 0.0, -59.5),
+		"dishes": FEAST_ORDER, "batch": 2, "time": 1.5, "extra": 0, "takes_dishes": true,
+	},
 }
-const KITCHEN_ORDER := ["baker", "stewmaker", "pickler"]
+const KITCHEN_ORDER := ["baker", "stewmaker", "pickler", "feast"]
 const KITCHEN_CAPACITY := 24     # raw plants a specialist kitchen holds
 const KITCHEN_SHELF := 16        # it stops while this many dishes wait to be collected
 const KITCHEN_REACH := 3.6
