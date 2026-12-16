@@ -96,6 +96,8 @@ const POT_KINDS := 3
 ## Cooking takes this long, plus a little for every extra portion.
 const POT_TIME := 4.0
 const POT_TIME_PER_PORTION := 1.0
+## Coins the tinyfolk pay the first time you cook each dish.
+const RECIPE_REWARD := 40
 const POT_REACH := 3.6      # how close you stand to use the pot
 
 

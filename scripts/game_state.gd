@@ -51,6 +51,7 @@ var pot_items: Array = []            ## Raw plants waiting in the cooking pot.
 var pot_cooking: Dictionary = {}     ## What is bubbling: {"dish", "portions", "time_left"}, or empty.
 var pot_ready: Array = []            ## Finished dishes waiting in the pot to be taken.
 var known_dishes: Array = []         ## Dish ids the player has cooked at least once.
+var dish_counts: Dictionary = {}     ## dish id -> how many portions have been cooked, for the recipe book.
 var tried_mixes: Array = []          ## Mixes that turned out to be mush, like "glowcap+honeybell".
 var beetle_jobs: Array = []         ## One job id per beetle (see Balance.BEETLE_JOBS). Missing means "pick".
 var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
@@ -888,6 +889,29 @@ func request_pot_tip(actor_id: int) -> int:
 	return taken
 
 
+func dish_count(dish_id: String) -> int:
+	return int(dish_counts.get(dish_id, 0))
+
+
+## A hint for a dish that has not been found yet. It gives more away the more of
+## its plants you can already grow.
+func dish_hint(dish_id: String) -> String:
+	var needs: Array = Balance.DISHES[dish_id]["needs"]
+	var owned: Array = []
+	for plant_id in needs:
+		if is_seed_unlocked(plant_id):
+			owned.append(plant_id)
+	var size_word := "Two" if needs.size() == 2 else "Three"
+	if owned.is_empty():
+		return "%s plants, none of which you can grow yet." % size_word
+	if owned.size() < needs.size():
+		return "%s plants. One is %s. Another is a plant you cannot grow yet." % [
+			size_word, Balance.item_name(owned[0])]
+	# You can grow all of it: name one plant and describe the dream of the dish.
+	return "%s plants you already grow. One is %s. The giant would call it \"%s\"." % [
+		size_word, Balance.item_name(owned[0]), Balance.DISHES[dish_id]["word"]]
+
+
 func _tick_pot(delta: float) -> void:
 	if pot_cooking.is_empty():
 		return
@@ -899,10 +923,15 @@ func _tick_pot(delta: float) -> void:
 	pot_cooking = {}
 	for i in portions:
 		pot_ready.append(dish_id)
+	dish_counts[dish_id] = dish_count(dish_id) + portions
 	var is_new := not known_dishes.has(dish_id)
 	if is_new:
 		known_dishes.append(dish_id)
-		toast.emit("New dish: %s! Worth %d growth each." % [Balance.item_name(dish_id), int(Balance.DISHES[dish_id]["growth"])])
+		coins += Balance.RECIPE_REWARD
+		toast.emit("New dish: %s! Worth %d growth each. The tinyfolk pay %d coins for the recipe." % [
+			Balance.item_name(dish_id), int(Balance.DISHES[dish_id]["growth"]), Balance.RECIPE_REWARD])
+		if known_dishes.size() == Balance.DISH_ORDER.size():
+			toast.emit("The recipe book is full! Every dish found.")
 	else:
 		toast.emit("%d x %s is ready in the pot." % [portions, Balance.item_name(dish_id)])
 	Sfx.play("buy")
@@ -985,6 +1014,7 @@ func _new_game_data() -> void:
 	pot_cooking = {}
 	pot_ready = []
 	known_dishes = []
+	dish_counts = {}
 	tried_mixes = []
 	chests = []
 	_rumble_ready = true
@@ -1017,6 +1047,7 @@ func save_game() -> void:
 		"pot_cooking": pot_cooking,
 		"pot_ready": pot_ready,
 		"known_dishes": known_dishes,
+		"dish_counts": dish_counts,
 		"tried_mixes": tried_mixes,
 		"craving_streak": craving_streak,
 		"carried": inventory(PLAYER_ID),
@@ -1090,6 +1121,9 @@ func load_game() -> void:
 	for dish_id in data.get("known_dishes", []):
 		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
 			known_dishes.append(str(dish_id))
+	for dish_id in data.get("dish_counts", {}):
+		if Balance.DISHES.has(dish_id):
+			dish_counts[dish_id] = int(data["dish_counts"][dish_id])
 	for key in data.get("tried_mixes", []):
 		if not tried_mixes.has(str(key)):
 			tried_mixes.append(str(key))
@@ -1221,6 +1255,7 @@ func _setup_controls() -> void:
 	_add_keys("seed_8", [KEY_8])
 	_add_keys("place", [KEY_Q])
 	_add_keys("beetle_job", [KEY_R])
+	_add_keys("book", [KEY_B, KEY_TAB])
 	_add_keys("menu", [KEY_ESCAPE])
 
 

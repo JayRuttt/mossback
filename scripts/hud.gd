@@ -27,6 +27,9 @@ var _seed_labels: Array = []
 var _chest_hint: Label
 var _toast_box: VBoxContainer
 var _shop: PanelContainer
+var _book: PanelContainer
+var _book_list: VBoxContainer
+var _book_title: Label
 var _shop_sell_button: Button
 var _shop_coins: Label
 var _shop_list: VBoxContainer
@@ -49,10 +52,12 @@ func _ready() -> void:
 	_build_toasts()
 	_build_banner()
 	_build_shop()
+	_build_book()
 	_build_menu()
 	_build_start_screen()
 	Game.toast.connect(show_toast)
 	Game.changed.connect(_refresh_shop)
+	Game.changed.connect(_refresh_book)
 	_shown_growth = Game.growth
 	_refresh_shop()
 
@@ -114,7 +119,7 @@ func _process(delta: float) -> void:
 
 	# The E prompt
 	var text: String = player.prompt_text
-	_prompt_panel.visible = text != "" and not _shop.visible and not _menu.visible and not _start.visible
+	_prompt_panel.visible = text != "" and not _shop.visible and not _book.visible and not _menu.visible and not _start.visible
 	if player.prompt_usable:
 		_prompt_label.text = "[E]  %s" % text
 	else:
@@ -148,15 +153,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _shop.visible:
 			close_shop()
+		elif _book.visible:
+			close_book()
 		elif _menu.visible:
 			_close_menu()
 		else:
 			_menu.visible = true
 			player.frozen = true
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event.is_action_pressed("book"):
+		if _book.visible:
+			close_book()
+		elif not (_start.visible or _in_cutscene or _shop.visible or _menu.visible):
+			if Game.has_upgrade("cooking_pot"):
+				open_book()
+			else:
+				show_toast("The recipe book comes with the Cooking Pot, from the stall.")
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		# Clicked back on the game: grab the mouse again for camera control.
-		if not _shop.visible and not _menu.visible and not _start.visible:
+		if not _shop.visible and not _book.visible and not _menu.visible and not _start.visible:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -204,6 +219,7 @@ func set_cutscene(active: bool) -> void:
 	_hint_label.visible = not active
 	if active:
 		close_shop()
+		close_book()
 
 
 ## The big words on screen when the giant grows.
@@ -242,6 +258,85 @@ func close_shop() -> void:
 	player.frozen = _in_cutscene
 	if not _menu.visible and not _start.visible:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# -------------------------------------------------------------- recipe book --
+
+func open_book() -> void:
+	_book.visible = true
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh_book()
+
+
+func close_book() -> void:
+	if not _book.visible:
+		return
+	_book.visible = false
+	player.frozen = _in_cutscene
+	if not _menu.visible and not _start.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _refresh_book() -> void:
+	if _book == null or not _book.visible:
+		return
+	_book_title.text = "Recipe book: %d of %d dishes found" % [Game.known_dishes.size(), Balance.DISH_ORDER.size()]
+	for child in _book_list.get_children():
+		child.queue_free()
+	for dish_id in Balance.DISH_ORDER:
+		var info: Dictionary = Balance.DISHES[dish_id]
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		if Game.known_dishes.has(dish_id):
+			var names: Array = []
+			for plant_id in info["needs"]:
+				names.append(Balance.item_name(plant_id))
+			row.add_child(_make_label("%s   (cooked %d)" % [info["name"], Game.dish_count(dish_id)], 20, BROWN))
+			row.add_child(_make_label("%s.  Worth %d growth or %d coins." % [
+				" + ".join(names), int(info["growth"]), int(info["sell"])], 16, BROWN.lightened(0.25)))
+		else:
+			row.add_child(_make_label("? ? ?", 20, BROWN.lightened(0.35)))
+			row.add_child(_make_label(Game.dish_hint(dish_id), 16, BROWN.lightened(0.35)))
+		_book_list.add_child(row)
+	if not Game.tried_mixes.is_empty():
+		var lines: Array = []
+		for key in Game.tried_mixes:
+			var names: Array = []
+			for plant_id in str(key).split("+"):
+				if Balance.PLANTS.has(plant_id):
+					names.append(Balance.item_name(plant_id))
+			lines.append(" + ".join(names))
+		var mush := _make_label("Just mush: " + ",  ".join(lines), 15, BROWN.lightened(0.3))
+		mush.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_book_list.add_child(mush)
+
+
+func _build_book() -> void:
+	_book = _make_panel(CREAM, 22)
+	_book.custom_minimum_size = Vector2(620.0, 0.0)
+	_book.visible = false
+	_centered(_book)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	_book.add_child(box)
+	_book_title = _make_label("Recipe book", 28, BROWN)
+	box.add_child(_book_title)
+	box.add_child(_make_label("Try new mixes in the cooking pot to fill these pages. The tinyfolk pay %d coins for every new recipe." % Balance.RECIPE_REWARD, 15, BROWN.lightened(0.25)))
+	box.add_child(HSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, 380.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	_book_list = VBoxContainer.new()
+	_book_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_book_list.add_theme_constant_override("separation", 12)
+	scroll.add_child(_book_list)
+	var close := Button.new()
+	close.text = "Back to the garden  (B or Esc)"
+	close.custom_minimum_size = Vector2(0.0, 40.0)
+	close.pressed.connect(close_book)
+	box.add_child(close)
 
 
 func _refresh_shop() -> void:
@@ -561,4 +656,5 @@ func _controls_text() -> String:
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
 		+ "Place or pick up a chest: Q     Change a beetle's job: R\n"
+		+ "Recipe book: B     At the cooking pot: E add or take, R stir, Q take back\n"
 		+ "Choose seed: 1 to 8   Pause / free the mouse: Esc")
