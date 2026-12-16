@@ -864,7 +864,15 @@ func kitchen_position(id: String) -> Vector3:
 func kitchen_dishes(id: String) -> Array:
 	var found: Array = []
 	for dish_id in Balance.KITCHENS[id]["dishes"]:
-		if known_dishes.has(dish_id) or Balance.DISHES[dish_id].get("wild", false):
+		if Balance.KITCHENS[id].get("takes_dishes", false):
+			# A feast can be laid once every dish in it has been found.
+			var all_known := true
+			for part in Balance.DISHES[dish_id]["needs"]:
+				if not known_dishes.has(part):
+					all_known = false
+			if all_known:
+				found.append(dish_id)
+		elif known_dishes.has(dish_id) or Balance.DISHES[dish_id].get("wild", false):
 			found.append(dish_id)
 	return found
 
@@ -877,7 +885,9 @@ func kitchen_order(id: String) -> String:
 
 ## Would this kitchen take this plant, counting what is already on its way there?
 func kitchen_accepts(id: String, item_id: String, on_the_way: Array) -> bool:
-	if not has_upgrade(Balance.KITCHENS[id]["upgrade"]) or Balance.is_dish(item_id):
+	if not has_upgrade(Balance.KITCHENS[id]["upgrade"]):
+		return false
+	if Balance.is_dish(item_id) != Balance.KITCHENS[id].get("takes_dishes", false):
 		return false
 	var held: Array = kitchen(id)["items"]
 	if id == "pickler":
@@ -937,7 +947,10 @@ func request_kitchen_order(actor_id: int, id: String) -> bool:
 		return false
 	if choices.is_empty():
 		if actor_id == PLAYER_ID:
-			toast.emit("Find one of %s's dishes in the cooking pot first. It only makes dishes you know." % Balance.KITCHENS[id]["name"])
+			if Balance.KITCHENS[id].get("takes_dishes", false):
+				toast.emit("No feast can be laid yet. Find every dish that goes into one first.")
+			else:
+				toast.emit("Find one of %s's dishes in the cooking pot first. It only makes dishes you know." % Balance.KITCHENS[id]["name"])
 		return false
 	var next: String = choices[(choices.find(kitchen_order(id)) + 1) % choices.size()]
 	kitchen(id)["order"] = next
@@ -1815,7 +1828,7 @@ func load_game() -> void:
 			continue
 		var k := kitchen(str(id))
 		for item_id in saved_kitchens[id].get("items", []):
-			if Balance.PLANTS.has(item_id):
+			if Balance.is_item(item_id):
 				k["items"].append(str(item_id))
 		for item_id in saved_kitchens[id].get("ready", []):
 			if Balance.DISHES.has(item_id):
