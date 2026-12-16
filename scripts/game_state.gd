@@ -351,10 +351,37 @@ func is_full(actor_id: int) -> bool:
 
 ## How much a craved food is multiplied by. Starts at double and rises with the streak.
 func craving_bonus() -> float:
-	return Balance.CRAVING_BONUS + Balance.CRAVING_STREAK_STEP * craving_streak
+	var base: float = Balance.DISH_CRAVING_BONUS if Balance.is_dish(craving) else Balance.CRAVING_BONUS
+	return base + Balance.CRAVING_STREAK_STEP * craving_streak
+
+## How many of the craved food it takes to meet the craving.
+func craving_need() -> int:
+	return Balance.DISH_CRAVING_NEED if Balance.is_dish(craving) else Balance.CRAVING_NEED
 
 func is_craving_met() -> bool:
-	return craving_fed >= Balance.CRAVING_NEED
+	return craving_fed >= craving_need()
+
+## The dishes that can be cooked with the seeds the player owns.
+func cookable_dishes() -> Array:
+	var found: Array = []
+	if not has_upgrade("cooking_pot"):
+		return found
+	for dish_id in Balance.DISH_ORDER:
+		var ok := true
+		for plant_id in Balance.DISHES[dish_id]["needs"]:
+			if not is_seed_unlocked(plant_id):
+				ok = false
+		if ok:
+			found.append(dish_id)
+	return found
+
+## What to call the craved food. A dish that has not been found yet keeps its secret.
+func craving_name() -> String:
+	if craving == "":
+		return ""
+	if Balance.is_dish(craving) and not known_dishes.has(craving):
+		return "%s (a dish you have not found)" % Balance.item(craving)["word"]
+	return Balance.item_name(craving)
 
 ## How much growth a pile of food is worth right now (cravings pay extra).
 func growth_value(items: Array) -> float:
@@ -616,13 +643,14 @@ func request_feed(actor_id: int) -> float:
 		craving_fed += items.count(craving)
 		if is_craving_met() and not was_met:
 			craving_streak = mini(craving_streak + 1, Balance.CRAVING_STREAK_CAP)
-			contentment = minf(1.0, contentment + Balance.MOOD_FOR_MEETING_CRAVING)
+			contentment = minf(1.0, contentment + (Balance.MOOD_FOR_MEETING_DISH_CRAVING
+				if Balance.is_dish(craving) else Balance.MOOD_FOR_MEETING_CRAVING))
 			toast.emit("Craving met! Streak %d: cravings now pay x%.2f." % [craving_streak, craving_bonus()])
 			Sfx.play("buy")
 			craving_met.emit()
 		elif not was_met:
 			toast.emit("Just what it was dreaming of! %d more to meet the craving." % (
-				Balance.CRAVING_NEED - craving_fed))
+				craving_need() - craving_fed))
 	# Did that fill the stage? (A really big meal can fill more than one.)
 	var stage_before := stage
 	while not is_final_stage() and growth >= stage_goal():
@@ -716,8 +744,11 @@ func _tick_craving(delta: float) -> void:
 			if is_seed_unlocked(plant_id):
 				options.append(plant_id)
 		craving = options.pick_random()
+		var dishes := cookable_dishes()
+		if not dishes.is_empty() and randf() < Balance.DISH_CRAVING_CHANCE:
+			craving = dishes.pick_random()
 		craving_fed = 0
-		craving_time_left = Balance.CRAVING_LENGTH
+		craving_time_left = Balance.DISH_CRAVING_LENGTH if Balance.is_dish(craving) else Balance.CRAVING_LENGTH
 		_next_craving_in = randf_range(Balance.CRAVING_GAP_MIN, Balance.CRAVING_GAP_MAX)
 		craving_changed.emit()
 

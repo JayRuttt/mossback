@@ -173,7 +173,7 @@ func _on_fed(actor_id: int, items: Array, _growth_gained: float) -> void:
 func _on_craving_changed() -> void:
 	giant.show_craving(Game.craving)
 	if Game.craving != "":
-		giant.sleep_talk("...mmm... %s..." % Balance.PLANTS[Game.craving]["word"], 7.0)
+		giant.sleep_talk("...mmm... %s..." % Balance.item(Game.craving)["word"], 7.0)
 
 
 func _on_craving_met() -> void:

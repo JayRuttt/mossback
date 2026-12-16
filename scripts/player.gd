@@ -282,6 +282,8 @@ func _pot_action() -> Dictionary:
 			extra = "\nThis mix is mush.  [Q] take it back out"
 		else:
 			extra = "\n[R] Stir: a mix you have not tried!"
+		if dish != "" and dish == Game.craving:
+			extra += "\nThe giant is dreaming of this!"
 	elif kinds.size() == 1:
 		extra = "\nIt needs a second kind of plant.  [Q] take it back out"
 	var fits := Game.pot_room_for(actor_id)
