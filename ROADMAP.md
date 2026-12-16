@@ -202,11 +202,13 @@ loop is fun, so we are not polishing things that get cut.
 
 | # | Feature | What the player sees |
 | --- | --- | --- |
-| 5.1 | Real models | Free CC0 packs (Kenney, Quaternius, KayKit) replace the shapes for the gardener, plants, stall and beetles. |
+| 5.1 | Real characters (built) | The gardener, the trader, the cooks and the villagers are real animated models from a free CC0 pack (KayKit). The gardener walks, runs, jumps and uses its arms when it plants, picks, waters and feeds. |
+| 5.1b | Real plants and scenery | Free CC0 models (Quaternius, KayKit) replace the shapes for the plants, trees, rocks, the stall, the village and the kitchens. |
 | 5.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
 | 5.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
 | 5.4 | Settings menu (built) | Volume sliders, mouse sensitivity, fullscreen. |
 | 5.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
+| 5.6 | Smoother controls and camera | Jay asked for this (2026-12-15): the game should not feel cheap to move around in. Speeding up and slowing down smoothly, a forgiving jump, a camera that follows softly, small touches when you land. |
 
 **Finish line:** a screenshot and a 20-second clip that Jay would be happy to show a
 friend.

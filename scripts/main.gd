@@ -223,6 +223,7 @@ func _on_craving_changed() -> void:
 
 
 func _on_craving_met() -> void:
+	player.cheer()
 	giant.sleep_talk("...mmm... lovely...", 5.0)
 
 
@@ -537,12 +538,11 @@ func _build_stall() -> void:
 	Build.sphere(_stall, 0.22, PlantVisuals.MOSS, Vector3(-0.5, 1.28, -0.1), Vector3(1.0, 0.75, 1.0), 0.0, 8)
 	Build.cylinder(_stall, 0.2, 0.15, 0.3, Color(0.5, 0.65, 0.8), Vector3(0.9, 1.25, 0.0))
 	# The tinyfolk trader, with a pointy hat
-	var trader := Node3D.new()
-	trader.position = Vector3(0.2, 0.0, 0.95)
+	# (a real character model, standing on a crate so it can see over the counter)
+	Build.box(_stall, Vector3(0.8, 0.45, 0.8), wood.darkened(0.25), Vector3(0.2, 0.22, 0.95))
+	var trader := Characters.make("wizard", 1.3)
+	trader.position = Vector3(0.2, 0.45, 0.95)
 	_stall.add_child(trader)
-	Build.sphere(trader, 0.3, Color(0.75, 0.5, 0.3), Vector3(0.0, 0.42, 0.0), Vector3(1.0, 1.3, 1.0))
-	Build.sphere(trader, 0.22, Color(0.96, 0.8, 0.66), Vector3(0.0, 0.95, 0.0))
-	Build.cylinder(trader, 0.0, 0.26, 0.5, Color(0.35, 0.6, 0.4), Vector3(0.0, 1.35, 0.0))
 	var sign_text := Build.label(_stall, "TINYFOLK TRADING\nfood bought, tools sold", Vector3(0.0, 3.6, 0.0), 40,
 		Color(1.0, 0.95, 0.8))
 	# A notice from the neighbours
