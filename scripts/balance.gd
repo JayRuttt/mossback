@@ -646,7 +646,20 @@ const LONG_BELT_BONUS := 1.5
 const MARKET_DAY_BONUS := 1.5
 
 
-# ---------------------------------------------------------------- seed bank --
+# ------------------------------------------------------------------ valleys --
+# Where the giant sleeps. Each valley after the first changes one rule. You can
+# move to another valley once you have woken a giant.
+const VALLEYS := {
+	"sunny": {"name": "Sunny Vale", "the_name": "Sunny Vale",
+		"desc": "The first valley. Sunny and dry on the giant's back, shady and damp below."},
+	"rain": {"name": "Rainy Hollow", "the_name": "the Rainy Hollow",
+		"desc": "It always rains here. Soil never dries out, so nothing needs watering.\nBut nowhere is sunny or dry: every patch counts as shady and damp."},
+}
+const VALLEY_ORDER := ["sunny", "rain"]
+## In the rain, a patch that would be sunny is shady, and a dry one is damp.
+const RAIN_TRAIT_SWAPS := {"sunny": "shady", "dry": "damp"}
+
+
 # Golden seeds are earned when the giant wakes up. They buy things you keep
 # for every garden after that, even after "Start a new garden".
 

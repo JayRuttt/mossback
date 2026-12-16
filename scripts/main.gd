@@ -38,6 +38,7 @@ var _cutscene_camera: Camera3D
 var _cutscene_running := false
 var _shake := 0.0
 var _clouds: Array = []
+var _rain: CPUParticles3D
 
 
 func _ready() -> void:
@@ -143,6 +144,11 @@ func _process(delta: float) -> void:
 	# The mouth opens hopefully when anyone walks up carrying food.
 	var near_mouth: bool = player.global_position.distance_to(giant.feed_spot()) < giant.feed_radius() * 1.6
 	giant.mouth_wants_open = near_mouth and Game.inventory(Game.PLAYER_ID).size() > 0
+
+	if _rain:
+		var eye := get_viewport().get_camera_3d()
+		if eye:
+			_rain.global_position = eye.global_position + Vector3(0.0, 24.0, 0.0)
 
 	for cloud in _clouds:
 		cloud.position.x += delta * 1.5
@@ -411,6 +417,15 @@ func _build_sky_and_light() -> void:
 	environment.fog_light_color = Color(0.85, 0.87, 0.85)
 	environment.fog_density = 0.0009
 	environment.fog_sky_affect = 0.0
+	var rainy: bool = Game.valley == "rain"
+	if rainy:
+		# The Rainy Hollow: a grey sky, thicker mist and a dimmer sun.
+		sky_material.sky_top_color = Color(0.45, 0.5, 0.58)
+		sky_material.sky_horizon_color = Color(0.7, 0.73, 0.76)
+		sky_material.ground_horizon_color = Color(0.7, 0.73, 0.76)
+		environment.fog_light_color = Color(0.68, 0.72, 0.76)
+		environment.fog_density = 0.003
+		environment.ambient_light_energy = 0.55
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -421,7 +436,31 @@ func _build_sky_and_light() -> void:
 	sun.light_energy = 0.85
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 160.0
+	if rainy:
+		sun.light_color = Color(0.82, 0.88, 0.95)
+		sun.light_energy = 0.55
 	add_child(sun)
+	if rainy:
+		# Rain that follows the camera, so it is always raining where you look.
+		_rain = CPUParticles3D.new()
+		_rain.amount = 700
+		_rain.lifetime = 1.1
+		_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_rain.emission_box_extents = Vector3(45.0, 1.0, 45.0)
+		_rain.direction = Vector3(0.12, -1.0, 0.0)
+		_rain.spread = 2.0
+		_rain.gravity = Vector3.ZERO
+		_rain.initial_velocity_min = 38.0
+		_rain.initial_velocity_max = 46.0
+		var drop := BoxMesh.new()
+		drop.size = Vector3(0.05, 1.3, 0.05)
+		_rain.mesh = drop
+		var wet := StandardMaterial3D.new()
+		wet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wet.albedo_color = Color(0.85, 0.9, 1.0, 0.45)
+		_rain.material_override = wet
+		add_child(_rain)
 
 
 func _build_valley() -> void:
@@ -441,6 +480,8 @@ func _build_valley() -> void:
 		var distance := 300.0 + random.randf() * 120.0
 		var radius := 90.0 + random.randf() * 80.0
 		var green := Color(0.42, 0.62, 0.42).lerp(Color(0.55, 0.7, 0.62), random.randf())
+		if Game.valley == "rain":
+			green = green.lerp(Color(0.4, 0.48, 0.55), 0.6)
 		Build.sphere(self, radius, green, Vector3(cos(angle) * distance, -radius * 0.25, sin(angle) * distance),
 			Vector3(1.0, 0.5 + random.randf() * 0.3, 1.0), 0.0, 16)
 	# Trees. Normal-sized ones, to show how huge the giant is.
@@ -470,7 +511,7 @@ func _build_valley() -> void:
 			random.randf_range(-350.0, 350.0))
 		add_child(cloud)
 		for k in 4:
-			Build.sphere(cloud, random.randf_range(12.0, 22.0), Color(1.0, 1.0, 1.0),
+			Build.sphere(cloud, random.randf_range(12.0, 22.0), Color(0.55, 0.57, 0.62) if Game.valley == "rain" else Color(1.0, 1.0, 1.0),
 				Vector3(k * 16.0 - 24.0, random.randf_range(-3.0, 3.0), random.randf_range(-6.0, 6.0)),
 				Vector3(1.0, 0.55, 1.0), 0.25, 10)
 		_clouds.append(cloud)
