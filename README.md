@@ -82,6 +82,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   slower than you and only lets the plants for that dish into the pot.
 - Four kitchen crops (Pepper Pod, Dough Root, Fizzcap and Sugar Reed) are worth
   almost nothing raw, but they are the ingredients of the seven best dishes.
+- After the first stir there is one more growth: the giant rolls over in its sleep
+  and uncovers the Belly Wetland, twelve patches on the ground beside its right
+  side. The wetland is sunny and always wet, so thirsty plants love it.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

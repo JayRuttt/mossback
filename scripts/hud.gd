@@ -232,7 +232,9 @@ func set_cutscene(active: bool) -> void:
 func show_stage_banner() -> void:
 	var extra := "More of its back is open for planting. The stall has new stock."
 	if Game.is_final_stage():
-		extra = "The first stir! The Heart Plains are open.\nThat is the end of this prototype. Thank you for playing!"
+		extra = "It rolled over! The Belly Wetland is uncovered,\non the ground beside its right side. Thank you for playing this far!"
+	elif Game.stage == 3:
+		extra = "The first stir! The Heart Plains are open."
 	show_banner("The giant grew!  It is now: %s\n%s" % [Balance.STAGE_NAMES[Game.stage], extra], 4.2)
 
 

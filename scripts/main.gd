@@ -26,6 +26,9 @@ var hud: CanvasLayer
 var _stall: Node3D
 var _signpost: Node3D
 var _beard: Node3D
+var _belly: Node3D          # the Belly Wetland scenery
+var _belly_open: Node3D     # the part that shows once the giant has rolled
+var _belly_bulge: Node3D    # the giant's belly lying over it before that
 var _cutscene_camera: Camera3D
 var _cutscene_running := false
 var _shake := 0.0
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_build_stall()
 	_build_signpost()
 	_build_beard_forest()
+	_build_belly_wetland()
 	_place_props()
 
 	player = PLAYER_SCRIPT.new()
@@ -260,6 +264,22 @@ func _play_growth_cutscene() -> void:
 	pos.y = maxf(pos.y, giant.surface_height(pos.x, pos.z)) + 1.0
 	player.global_position = pos
 	hud.show_stage_banner()
+	if Game.stage == Balance.BELLY_STAGE:
+		# The roll: the whole giant rocks over and its belly slides off the wetland.
+		await get_tree().create_timer(1.6).timeout
+		Sfx.play("rumble", 3.0, 0.0)
+		_shake = 3.0
+		giant.roll(4.0)
+		giant.sleep_talk("...five more minutes...", 5.0)
+		_belly_bulge.visible = true
+		_belly_open.visible = true
+		var slide := create_tween().set_trans(Tween.TRANS_SINE)
+		slide.tween_property(_belly_bulge, "scale", Vector3(0.3, 0.6, 0.6), 3.4)
+		slide.parallel().tween_property(_belly_bulge, "position:x", -9.0, 3.4)
+		await get_tree().create_timer(4.0).timeout
+		_belly_bulge.visible = false
+		_belly_bulge.scale = Vector3.ONE
+		_belly_bulge.position.x = 0.0
 	await get_tree().create_timer(4.2).timeout
 
 	# 4. Back to gardening.
@@ -449,6 +469,50 @@ func _build_beard_forest() -> void:
 		text.rotation_degrees.y = facing
 
 
+## The Belly Wetland: a muddy, puddly patch of ground beside the giant. Until the
+## giant rolls over, its belly lies on top of it.
+func _build_belly_wetland() -> void:
+	_belly = Node3D.new()
+	_belly.name = "BellyWetland"
+	add_child(_belly)
+	var center := GiantShape.BELLY_CENTER
+	_belly_bulge = Node3D.new()
+	_belly_bulge.position = Vector3.ZERO
+	_belly.add_child(_belly_bulge)
+	Build.sphere(_belly_bulge, 9.0, Color(0.72, 0.78, 0.82), center + Vector3(-4.0, 0.5, 0.0), Vector3(1.25, 0.5, 1.2), 0.0, 18)
+	_belly_open = Node3D.new()
+	_belly.add_child(_belly_open)
+	var mud := Color(0.36, 0.42, 0.3)
+	var water := Color(0.45, 0.7, 0.85)
+	Build.sphere(_belly_open, 9.5, mud, center + Vector3(0.0, 0.03, 0.0), Vector3(0.85, 0.004, 1.0), 0.0, 16)
+	var random := RandomNumberGenerator.new()
+	random.seed = 77
+	for i in 9:
+		var angle := random.randf() * TAU
+		var far := random.randf_range(6.6, 8.6)
+		var spot := center + Vector3(cos(angle) * far * 0.85, 0.05, sin(angle) * far)
+		Build.sphere(_belly_open, random.randf_range(0.8, 1.5), water, spot, Vector3(1.0, 0.02, 0.8), 0.15, 10)
+		# Reeds and a lily pad by each puddle.
+		for k in 3:
+			var reed := spot + Vector3(random.randf_range(-1.0, 1.0), 0.0, random.randf_range(-1.0, 1.0))
+			var tall := random.randf_range(1.2, 2.2)
+			Build.cylinder(_belly_open, 0.04, 0.06, tall, Color(0.45, 0.62, 0.3), reed + Vector3(0.0, tall * 0.5, 0.0))
+			Build.sphere(_belly_open, 0.12, Color(0.5, 0.36, 0.22), reed + Vector3(0.0, tall, 0.0), Vector3(1.0, 2.4, 1.0), 0.0, 6)
+		Build.sphere(_belly_open, 0.45, Color(0.4, 0.7, 0.4), spot + Vector3(0.3, 0.04, 0.2), Vector3(1.0, 0.05, 1.0), 0.0, 8)
+	var wood := Color(0.62, 0.44, 0.28)
+	var post := Node3D.new()
+	post.position = center + Vector3(0.0, 0.0, -8.5)
+	_belly_open.add_child(post)
+	Build.cylinder(post, 0.08, 0.1, 2.0, wood.darkened(0.2), Vector3(0.0, 1.0, 0.0))
+	Build.box(post, Vector3(2.8, 0.9, 0.1), wood.lightened(0.2), Vector3(0.0, 1.9, 0.0))
+	for facing in [0.0, 180.0]:
+		var text := Build.label(post, "THE BELLY WETLAND\nSunny and always wet.\nMind the belly button.",
+			Vector3(0.0, 1.9, 0.06 if facing == 0.0 else -0.06), 30, Color(0.25, 0.18, 0.12), false)
+		text.pixel_size = 0.006
+		text.outline_size = 0
+		text.rotation_degrees.y = facing
+
+
 func _build_signpost() -> void:
 	_signpost = Node3D.new()
 	add_child(_signpost)
@@ -469,4 +533,7 @@ func _place_props() -> void:
 	_stall.position = GiantShape.STALL_SPOT * giant.size
 	_stall.rotation_degrees.y = 200.0
 	_beard.scale = Vector3.ONE * giant.size
+	_belly.scale = Vector3.ONE * giant.size
+	_belly_open.visible = Game.stage >= Balance.BELLY_STAGE
+	_belly_bulge.visible = not _belly_open.visible
 	_signpost.position = GiantShape.on_surface(Vector3(4.5, 0.0, -1.0), giant.size)

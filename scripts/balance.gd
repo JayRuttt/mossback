@@ -184,12 +184,12 @@ const NEIGHBOUR_HELP := 0.25
 const NEIGHBOUR_HELP_MAX := 2
 
 ## Growth needed to finish each stage. When a stage fills, the giant stirs and grows.
-const STAGE_GOALS := [24.0, 400.0, 5000.0]
+const STAGE_GOALS := [24.0, 400.0, 5000.0, 30000.0]
 ## How big the giant is at each stage (1.0 = starting size).
-const STAGE_SCALE := [1.0, 1.08, 1.17, 1.3]
-const STAGE_NAMES := ["Fast asleep", "Twitchy", "Yawning", "Stirring"]
+const STAGE_SCALE := [1.0, 1.08, 1.17, 1.3, 1.42]
+const STAGE_NAMES := ["Fast asleep", "Twitchy", "Yawning", "Stirring", "Rolled over"]
 ## How many soil patches are open at each stage.
-const TILES_PER_STAGE := [6, 12, 18, 30]
+const TILES_PER_STAGE := [6, 12, 18, 30, 30]
 ## Patches from this number on are the warm Heart Plains, where plants grow faster.
 const HEART_PLAINS_START := 18
 ## The Beard Forest: eight patches on the ground in front of the chin, opened by
@@ -197,6 +197,11 @@ const HEART_PLAINS_START := 18
 ## moss loves it.
 const BEARD_START := 30
 const BEARD_TILES := 8
+## The Belly Wetland: twelve patches on the ground beside the giant's right side.
+## They are uncovered when the giant rolls over (the stage below). Sunny and always wet.
+const BELLY_START := 38
+const BELLY_TILES := 12
+const BELLY_STAGE := 4
 
 ## Watering
 const WATER_TIME := 45.0   # seconds a patch stays wet
@@ -423,6 +428,7 @@ const BEETLE_CARRY_PER_PACK := 2       # each Beetle Backpacks upgrade adds this
 const REGIONS := {
 	"back": {"name": "Spine Meadow", "traits": ["sunny", "dry"]},
 	"beard": {"name": "Beard Forest", "traits": ["shady", "damp"]},
+	"belly": {"name": "Belly Wetland", "traits": ["sunny", "damp"]},
 }
 ## Some patches are special. The Heart Plains sit over the giant's heart.
 const HEART_PLAINS_TRAITS := ["warm"]
@@ -431,7 +437,7 @@ const PLACE_HATE_SPEED := 0.7    # ... and for each trait it hates
 const TRAIT_WORDS := {
 	"sunny": "sunny", "dry": "dry", "shady": "shady", "damp": "damp", "warm": "warm",
 }
-const REGION_ORDER := ["back", "beard"]
+const REGION_ORDER := ["back", "beard", "belly"]
 const BIRD_PECK_TIME := 0.8   # seconds a seed bird spends planting one patch
 const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its crop
 
