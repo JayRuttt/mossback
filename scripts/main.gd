@@ -42,6 +42,9 @@ var _rain: CPUParticles3D
 
 
 func _ready() -> void:
+	# Only the gardener uses the engine's smoothing between movement steps
+	# (see player.gd). Everything else here moves every frame already.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_build_sky_and_light()
 	_build_valley()
 
@@ -168,6 +171,7 @@ func place_player_at_start() -> void:
 	player.global_position = spot + Vector3(0.0, 0.5, 0.0)
 	player.velocity = Vector3.ZERO
 	player.face_camera(Vector3(0.0, 0.0, -1.0))
+	player.snap_camera()
 
 func stall_position() -> Vector3:
 	return _stall.position
@@ -295,6 +299,7 @@ func _play_growth_cutscene() -> void:
 	var pos := player.global_position * ratio
 	pos.y = maxf(pos.y, giant.surface_height(pos.x, pos.z)) + 1.0
 	player.global_position = pos
+	player.snap_camera()
 	hud.show_stage_banner()
 	if Game.stage == Balance.BELLY_STAGE:
 		# The roll: the whole giant rocks over and its belly slides off the wetland.
@@ -366,6 +371,7 @@ func _play_wake_cutscene() -> void:
 	garden.reparent(giant)
 	giant.add_legs()
 	player.global_position = Vector3(0.0, 1.0, 150.0) * s
+	player.snap_camera()
 	_cutscene_camera.global_transform = Transform3D(Basis(), Vector3(34.0, 10.0, 132.0) * s).looking_at(
 		Vector3(0.0, 30.0, 0.0) * s)
 	await hud.fade(0.0, 0.7)

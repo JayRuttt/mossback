@@ -25,7 +25,7 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | Mouse | Look around |
 | Mouse wheel | Zoom the camera in and out |
 | Shift (hold) | Run |
-| Space | Jump |
+| Space | Jump. Tap for a small hop, hold for a full jump |
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
 | 1 to 9, 0, - and = | Choose which seed to plant |
 | Z and X | Step to the previous or next seed you own (the only way to reach seeds after the twelfth) |
@@ -158,6 +158,7 @@ All the files are in the `scripts` folder, and each one starts with a plain-Engl
   breathe, chew and snore.
 - `player.gd` is the gardener and the camera. `beetles.gd` is the helpers.
 - `characters.gd` loads the character models and plays their animations.
+- `effects.gd` makes the little puffs of dust, soil and leaves.
 - `garden.gd` and `plant_visuals.gd` draw the soil and plants. `hud.gd` is the screen text
   and the shop. `main.gd` builds the world and runs the growth cutscene.
 
