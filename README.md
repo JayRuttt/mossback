@@ -121,9 +121,11 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   once bought they are yours in every garden: Golden Root (four minutes to grow, worth
   the most), Rain Bloom (loves shade and damp), Giggle Gourd (cheers the giant up five
   times as much) and Twin Pea (one extra per picking). That makes 20 plants.
-- The pause menu (Esc) has settings: volume, how loud the snoring is, mouse speed,
-  flipping the mouse up and down, and fullscreen. They are remembered, and "Start
-  over" does not reset them.
+- The pause menu (Esc) has settings: volume, music, birds and weather, how loud the
+  snoring is, mouse speed, flipping the mouse up and down, and fullscreen. They are
+  remembered, and "Start over" does not reset them.
+- Two gentle songs take turns while you garden, with a quiet gap between them. Birds
+  and a breeze play in the background, and rain in the Rainy Hollow.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in
@@ -161,11 +163,24 @@ All the files are in the `scripts` folder, and each one starts with a plain-Engl
 - `characters.gd` loads the character models and plays their animations.
 - `effects.gd` makes the little puffs of dust, soil and leaves.
 - `models.gd` loads the scenery models (trees, buildings, kitchen bits).
+- `music.gd` plays the songs and the background sounds. `sfx.gd` plays the short sounds.
 - `garden.gd` and `plant_visuals.gd` draw the soil and plants. `hud.gd` is the screen text
   and the shop. `main.gd` builds the world and runs the growth cutscene.
 
+## Changing the music
+
+The songs and background sounds are the `.ogg` files in `audio/music`. They are not
+recordings: a script, `tools/make_music.py`, writes them from the notes typed inside it.
+There are two ways to change the music:
+
+- **Use your own.** Replace `garden.ogg` or `lullaby.ogg` with any `.ogg` song you are
+  allowed to use, keeping the file name. To add a third song, drop it in the folder and
+  add its name to `SONGS` at the top of `scripts/music.gd`.
+- **Edit ours.** Open `tools/make_music.py`, change the notes or the speed, and run
+  `python3 tools/make_music.py`. It needs Python with numpy, and ffmpeg.
+
 ## Credits
 
-The code, the giant and the sound effects were made for this project. The 3D models are
+The code, the giant, the music and the sound effects were made for this project. The 3D models are
 free CC0 assets by Kay Lousberg (KayKit) and Quaternius. The full list is in
 [CREDITS.md](CREDITS.md).

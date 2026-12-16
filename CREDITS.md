@@ -29,5 +29,9 @@ We repaint the plant models with our own colours in the game (see `LOOKS` in
 
 The giant, the beetles and other helpers, the sounds and all the code were made for this game.
 
+The music and the background sounds (birds, breeze, rain) were also made for this game.
+They are not recordings and use no samples: `tools/make_music.py` works every sound out
+from numbers. The tunes are our own.
+
 If you add an asset, add a line here with who made it and its licence. Only
 use assets you are allowed to sell a game with (CC0 is the safest).

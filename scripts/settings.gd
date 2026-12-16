@@ -7,6 +7,8 @@ const PATH := "user://mossback_settings.json"
 signal changed
 
 var volume: float = 0.8            ## Everything, 0.0 to 1.0.
+var music_volume: float = 0.7      ## The songs, 0.0 to 1.0.
+var background_volume: float = 0.7 ## Birds, breeze and rain, 0.0 to 1.0.
 var snore_volume: float = 1.0      ## The giant's snoring on top of that, 0.0 to 1.0.
 var mouse_speed: float = 1.0       ## 0.3 (slow) to 3.0 (fast).
 var invert_y: bool = false         ## Push the mouse up to look down.
@@ -37,7 +39,8 @@ func snore_db() -> float:
 func _save() -> void:
 	var file := FileAccess.open(PATH, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"volume": volume, "snore_volume": snore_volume,
+		file.store_string(JSON.stringify({"volume": volume, "music_volume": music_volume,
+			"background_volume": background_volume, "snore_volume": snore_volume,
 			"mouse_speed": mouse_speed, "invert_y": invert_y, "fullscreen": fullscreen}))
 
 
@@ -51,6 +54,8 @@ func _load() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	volume = clampf(float(data.get("volume", volume)), 0.0, 1.0)
+	music_volume = clampf(float(data.get("music_volume", music_volume)), 0.0, 1.0)
+	background_volume = clampf(float(data.get("background_volume", background_volume)), 0.0, 1.0)
 	snore_volume = clampf(float(data.get("snore_volume", snore_volume)), 0.0, 1.0)
 	mouse_speed = clampf(float(data.get("mouse_speed", mouse_speed)), 0.3, 3.0)
 	invert_y = bool(data.get("invert_y", false))
