@@ -141,6 +141,12 @@ const DISHES := {
 		"name": "Melon Fizz Float", "needs": ["sunmelon", "fizzcap", "sugarreed"], "growth": 360.0, "sell": 320,
 		"word": "a float", "color": Color(1.0, 0.75, 0.6),           # raw: 81
 	},
+	# The pickler's jar. It is not a recipe: it is made in the pickler's barrel from
+	# three of any one plant, and the giant accepts it in place of whatever it craves.
+	"pickle_jar": {
+		"name": "Pickle Jar", "needs": [], "growth": 12.0, "sell": 10, "wild": true,
+		"word": "pickles", "color": Color(0.6, 0.75, 0.35),
+	},
 }
 const DISH_ORDER := ["glowmoss_soup", "honey_moss_cake", "forest_stew", "beard_jam", "pip_pie", "dew_tea", "melon_feast",
 	"pepper_soup", "honey_bread", "fizzy_dew", "berry_candy", "giant_pizza", "pip_tart", "melon_float"]
@@ -330,6 +336,18 @@ const UPGRADES := {
 		"name": "Tinyfolk Cook", "cost": 500, "min_stage": 2, "needs": "cooking_pot",
 		"desc": "A cook moves in beside the pot. Choose a dish you have found in the recipe book (B) and the cook makes it for as long as the plants arrive.",
 	},
+	"baker": {
+		"name": "Village Baker", "cost": 900, "min_stage": 3, "needs": "cooking_pot",
+		"desc": "A baker opens an oven in the village. Bakes cakes, pies, bread, tarts and pizza by itself, and every batch comes with one extra.",
+	},
+	"stewmaker": {
+		"name": "Village Stew-maker", "cost": 900, "min_stage": 3, "needs": "cooking_pot",
+		"desc": "A stew-maker sets up a huge cauldron in the village. Makes soups, stews and drinks, eight at a time and faster than you.",
+	},
+	"pickler": {
+		"name": "Village Pickler", "cost": 700, "min_stage": 3, "needs": "cooking_pot",
+		"desc": "A pickler rolls a barrel into the village. Three of any one plant make a Pickle Jar, which the giant accepts in place of whatever it is craving.",
+	},
 	"vine_belt": {
 		"name": "Vine Belt", "cost": 120, "min_stage": 2, "repeat": true,
 		"cost_growth": 1.5, "max": 6,
@@ -393,7 +411,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook",
+	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook", "baker", "stewmaker", "pickler",
 	"pepperpod_seeds", "doughroot_seeds", "fizzcap_spores", "sugarreed_seeds",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
@@ -460,6 +478,34 @@ const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its cro
 # --------------------------------------------------------------- vine chute --
 const CHUTE_TIME := 7.0     # seconds food takes to roll from the back to the mouth
 const CHUTE_REACH := 3.0
+
+
+# ------------------------------------------------------- specialist kitchens --
+## Three specialist cooks, each with a kitchen of their own in the village. They
+## work by themselves: give them plants (by hand or by vine belt) and collect dishes.
+## "dishes" is what each one can make, "batch" is the most portions at once,
+## "time" scales how long a batch takes, and "extra" is free dishes per batch.
+const KITCHENS := {
+	"baker": {
+		"name": "the baker", "title": "Baker's Oven", "upgrade": "baker", "spot": Vector3(24.0, 0.0, -49.0),
+		"dishes": ["honey_moss_cake", "pip_pie", "honey_bread", "giant_pizza", "pip_tart"],
+		"batch": 4, "time": 1.0, "extra": 1,
+	},
+	"stewmaker": {
+		"name": "the stew-maker", "title": "Stew-maker's Cauldron", "upgrade": "stewmaker", "spot": Vector3(18.0, 0.0, -58.5),
+		"dishes": ["glowmoss_soup", "forest_stew", "dew_tea", "pepper_soup", "fizzy_dew", "melon_feast", "melon_float"],
+		"batch": 8, "time": 0.75, "extra": 0,
+	},
+	"pickler": {
+		"name": "the pickler", "title": "Pickler's Barrel", "upgrade": "pickler", "spot": Vector3(25.0, 0.0, -67.5),
+		"dishes": ["pickle_jar"], "batch": 4, "time": 1.0, "extra": 0,
+	},
+}
+const KITCHEN_ORDER := ["baker", "stewmaker", "pickler"]
+const KITCHEN_CAPACITY := 24     # raw plants a specialist kitchen holds
+const KITCHEN_SHELF := 16        # it stops while this many dishes wait to be collected
+const KITCHEN_REACH := 3.6
+const PICKLE_NEEDS := 3          # plants of one kind that go into one Pickle Jar
 
 
 # ------------------------------------------------------------------ village --

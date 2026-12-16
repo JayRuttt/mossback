@@ -88,6 +88,11 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - A tinyfolk village grows beside the stall as the giant grows. Its notice board
   asks for one thing at a time. Bring it and press E for three times the stall
   price. Filled requests make the villagers bring new things to the stall.
+- Three specialist cooks can open kitchens in the village after the first stir.
+  The baker makes cakes, pies, bread, tarts and pizza and adds one free to every
+  batch. The stew-maker makes soups, stews and drinks eight at a time. The pickler
+  turns three of any one plant into a Pickle Jar, which answers any craving. Give
+  them plants with E or by vine belt, and press R to change what they make.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

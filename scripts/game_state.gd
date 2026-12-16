@@ -48,6 +48,7 @@ var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. 
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
+var kitchens: Dictionary = {}         ## Specialist kitchens: id -> {"items", "cooking", "ready", "order"}.
 var village_request: Dictionary = {}  ## What the villagers want: {"who", "item", "need", "given"}, or empty.
 var village_done: int = 0            ## How many village requests have been filled (the village's favour).
 var village_skip_wait: float = 0.0   ## Seconds until you may ask for a different request.
@@ -93,6 +94,7 @@ func _process(delta: float) -> void:
 	_tick_cook(delta)
 	_tick_belts(delta)
 	_tick_village(delta)
+	_tick_kitchens(delta)
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
@@ -422,11 +424,17 @@ func craving_name() -> String:
 	return Balance.item_name(craving)
 
 ## How much growth a pile of food is worth right now (cravings pay extra).
+## True if this food answers the giant's craving. A Pickle Jar answers any craving.
+func is_craved(item_id: String) -> bool:
+	if craving == "":
+		return false
+	return item_id == craving or Balance.item(item_id).get("wild", false)
+
 func growth_value(items: Array) -> float:
 	var total := 0.0
 	for plant_id in items:
 		var value: float = Balance.item(plant_id)["growth"]
-		if plant_id == craving:
+		if is_craved(plant_id):
 			value *= craving_bonus()
 		total += value
 	return total * variety_bonus()
@@ -682,16 +690,20 @@ func request_feed(actor_id: int) -> float:
 	bag.clear()
 	growth += gained
 	for plant_id in items:
-		if plant_id == craving:
+		if is_craved(plant_id):
 			contentment += Balance.MOOD_PER_CRAVED_ITEM
 		else:
 			contentment += Balance.MOOD_PER_ITEM
 	contentment = minf(1.0, contentment)
 	stats["fed"] += items.size()
 	fed.emit(actor_id, items, gained)
-	if craving != "" and items.has(craving):
+	var craved_count := 0
+	for plant_id in items:
+		if is_craved(plant_id):
+			craved_count += 1
+	if craved_count > 0:
 		var was_met := is_craving_met()
-		craving_fed += items.count(craving)
+		craving_fed += craved_count
 		if is_craving_met() and not was_met:
 			craving_streak = mini(craving_streak + 1, Balance.CRAVING_STREAK_CAP)
 			contentment = minf(1.0, contentment + (Balance.MOOD_FOR_MEETING_DISH_CRAVING
@@ -825,6 +837,178 @@ func _tick_mood(delta: float) -> void:
 
 
 ## Food in the vine chute rolls down, and is eaten when it reaches the bottom.
+# ------------------------------------------------------- specialist kitchens --
+
+## The kitchens whose cook has moved in, in a fixed order.
+func open_kitchens() -> Array:
+	var found: Array = []
+	for id in Balance.KITCHEN_ORDER:
+		if has_upgrade(Balance.KITCHENS[id]["upgrade"]):
+			found.append(id)
+	return found
+
+
+## One kitchen's contents. Made empty the first time it is asked for.
+func kitchen(id: String) -> Dictionary:
+	if not kitchens.has(id):
+		kitchens[id] = {"items": [], "cooking": {}, "ready": [], "order": ""}
+	return kitchens[id]
+
+
+## Where a kitchen stands, for a size-1 giant.
+func kitchen_position(id: String) -> Vector3:
+	return Balance.KITCHENS[id]["spot"]
+
+
+## The dishes this kitchen could make right now: its own kind, found by the player.
+func kitchen_dishes(id: String) -> Array:
+	var found: Array = []
+	for dish_id in Balance.KITCHENS[id]["dishes"]:
+		if known_dishes.has(dish_id) or Balance.DISHES[dish_id].get("wild", false):
+			found.append(dish_id)
+	return found
+
+
+## The dish a kitchen is set to make, or "" (the pickler needs no order).
+func kitchen_order(id: String) -> String:
+	var order: String = kitchen(id)["order"]
+	return order if kitchen_dishes(id).has(order) else ""
+
+
+## Would this kitchen take this plant, counting what is already on its way there?
+func kitchen_accepts(id: String, item_id: String, on_the_way: Array) -> bool:
+	if not has_upgrade(Balance.KITCHENS[id]["upgrade"]) or Balance.is_dish(item_id):
+		return false
+	var held: Array = kitchen(id)["items"]
+	if id == "pickler":
+		return held.size() + on_the_way.size() < Balance.KITCHEN_CAPACITY
+	var order := kitchen_order(id)
+	if order == "":
+		return false
+	var needs: Array = Balance.DISHES[order]["needs"]
+	var share: int = Balance.KITCHEN_CAPACITY / needs.size()
+	return needs.has(item_id) and held.count(item_id) + on_the_way.count(item_id) < share
+
+
+## How many of the things the actor carries this kitchen would take.
+func kitchen_room_for(actor_id: int, id: String) -> int:
+	var going: Array = []
+	for item_id in inventory(actor_id):
+		if kitchen_accepts(id, item_id, going):
+			going.append(item_id)
+	return going.size()
+
+
+func request_kitchen_add(actor_id: int, id: String) -> int:
+	var bag := inventory(actor_id)
+	var held: Array = kitchen(id)["items"]
+	var added := 0
+	for item_id in bag.duplicate():
+		if kitchen_accepts(id, item_id, []):
+			held.append(item_id)
+			bag.erase(item_id)
+			added += 1
+	if added > 0:
+		if actor_id == PLAYER_ID:
+			Sfx.play("plant")
+		changed.emit()
+	return added
+
+
+func request_kitchen_take(actor_id: int, id: String) -> int:
+	var bag := inventory(actor_id)
+	var ready: Array = kitchen(id)["ready"]
+	var taken := 0
+	while not ready.is_empty() and bag.size() < capacity(actor_id):
+		bag.append(ready.pop_back())
+		taken += 1
+	if taken > 0:
+		if actor_id == PLAYER_ID:
+			Sfx.play("harvest")
+		changed.emit()
+	return taken
+
+
+## Moves a kitchen on to the next dish it knows. Plants it no longer needs stay in
+## its store and are used when their dish comes round again.
+func request_kitchen_order(actor_id: int, id: String) -> bool:
+	var choices := kitchen_dishes(id)
+	if id == "pickler":
+		return false
+	if choices.is_empty():
+		if actor_id == PLAYER_ID:
+			toast.emit("Find one of %s's dishes in the cooking pot first. It only makes dishes you know." % Balance.KITCHENS[id]["name"])
+		return false
+	var next: String = choices[(choices.find(kitchen_order(id)) + 1) % choices.size()]
+	kitchen(id)["order"] = next
+	if actor_id == PLAYER_ID:
+		toast.emit("%s will make %s." % [Balance.KITCHENS[id]["name"].capitalize(), Balance.item_name(next)])
+		Sfx.play("click")
+	changed.emit()
+	return true
+
+
+## What a kitchen's cook is doing, in a few words, for its sign.
+func kitchen_status(id: String) -> String:
+	var k := kitchen(id)
+	if not k["cooking"].is_empty():
+		return "Making %s" % Balance.item_name(k["cooking"]["dish"])
+	if k["ready"].size() >= Balance.KITCHEN_SHELF:
+		return "Shelf full: collect the dishes"
+	if id == "pickler":
+		return "Waiting for %d of any one plant" % Balance.PICKLE_NEEDS
+	var order := kitchen_order(id)
+	if order == "":
+		return "No order yet (press R)"
+	for plant_id in Balance.DISHES[order]["needs"]:
+		if not k["items"].has(plant_id):
+			return "%s: waiting for %s" % [Balance.item_name(order), Balance.item_name(plant_id)]
+	return "Getting ready..."
+
+
+func _tick_kitchens(delta: float) -> void:
+	for id in open_kitchens():
+		var k := kitchen(id)
+		var info: Dictionary = Balance.KITCHENS[id]
+		if not k["cooking"].is_empty():
+			k["cooking"]["time_left"] -= delta
+			if k["cooking"]["time_left"] <= 0.0:
+				var made: int = int(k["cooking"]["portions"]) + int(info["extra"])
+				for i in made:
+					k["ready"].append(k["cooking"]["dish"])
+				dish_counts[k["cooking"]["dish"]] = dish_count(k["cooking"]["dish"]) + made
+				k["cooking"] = {}
+				changed.emit()
+			continue
+		if k["ready"].size() >= Balance.KITCHEN_SHELF:
+			continue
+		var held: Array = k["items"]
+		var dish_id := ""
+		var portions := 0
+		if id == "pickler":
+			# Any plant it has three of goes in the barrel.
+			for plant_id in held:
+				if held.count(plant_id) >= Balance.PICKLE_NEEDS:
+					dish_id = "pickle_jar"
+					portions = mini(int(info["batch"]), held.count(plant_id) / Balance.PICKLE_NEEDS)
+					for i in portions * Balance.PICKLE_NEEDS:
+						held.erase(plant_id)
+					break
+		else:
+			dish_id = kitchen_order(id)
+			if dish_id != "":
+				portions = int(info["batch"])
+				for plant_id in Balance.DISHES[dish_id]["needs"]:
+					portions = mini(portions, held.count(plant_id))
+				for plant_id in Balance.DISHES[dish_id]["needs"]:
+					for i in portions:
+						held.erase(plant_id)
+		if dish_id != "" and portions > 0:
+			k["cooking"] = {"dish": dish_id, "portions": portions,
+				"time_left": (Balance.POT_TIME + Balance.POT_TIME_PER_PORTION * (portions - 1)) * float(info["time"])}
+			changed.emit()
+
+
 # ------------------------------------------------------------------ village --
 
 ## How many huts the village has. It grows with the giant.
@@ -927,6 +1111,8 @@ func belt_point(end: Dictionary) -> Vector3:
 			return GiantShape.pot_position(1.0) + Vector3(0.0, 2.5, 0.0)
 		"chute":
 			return GiantShape.on_surface(GiantShape.CHUTE_TOP, 1.0) + Vector3(0.0, 1.5, 0.0)
+		"kitchen":
+			return kitchen_position(Balance.KITCHEN_ORDER[end["index"]]) + Vector3(0.0, 1.7, 0.0)
 	return GiantShape.BELT_MOUTH_SPOT
 
 
@@ -959,6 +1145,8 @@ func end_name(end: Dictionary) -> String:
 			return "the cooking pot"
 		"chute":
 			return "the vine chute"
+		"kitchen":
+			return Balance.KITCHENS[Balance.KITCHEN_ORDER[end["index"]]]["name"]
 	return "the mouth"
 
 
@@ -967,8 +1155,8 @@ func request_add_belt(actor_id: int, from: Dictionary, to: Dictionary) -> bool:
 	var problem := ""
 	if belts_in_pocket() <= 0:
 		problem = "You have no vine belts left. The stall sells them."
-	elif not from.get("kind", "") in ["chest", "pot"]:
-		problem = "A belt has to start at a chest or the cooking pot."
+	elif not from.get("kind", "") in ["chest", "pot", "kitchen"]:
+		problem = "A belt has to start at a chest, the cooking pot or a village kitchen."
 	elif same_end(from, to):
 		problem = "A belt needs two different ends."
 	elif belt_from(from) >= 0:
@@ -1009,6 +1197,8 @@ func _remove_belt(belt_index: int) -> void:
 	for entry in belt["items"]:
 		if belt["from"]["kind"] == "chest":
 			chests[belt["from"]["index"]]["items"].append(entry["item"])
+		elif belt["from"]["kind"] == "kitchen":
+			kitchen(Balance.KITCHEN_ORDER[belt["from"]["index"]])["ready"].append(entry["item"])
 		elif Balance.is_dish(entry["item"]):
 			pot_ready.append(entry["item"])
 		else:
@@ -1055,6 +1245,14 @@ func _belt_accepts(belt: Dictionary, item_id: String, sending: bool) -> bool:
 			return chests[to["index"]]["items"].size() + riding < chest_capacity()
 		"chute":
 			return has_upgrade("vine_chute")
+		"kitchen":
+			var riding_there: Array = []
+			if sending:
+				for other in belts:
+					if same_end(other["to"], to):
+						for entry in other["items"]:
+							riding_there.append(entry["item"])
+			return kitchen_accepts(Balance.KITCHEN_ORDER[to["index"]], item_id, riding_there)
 	return true
 
 
@@ -1063,6 +1261,8 @@ func _belt_take(belt: Dictionary) -> String:
 	var source: Array = pot_ready
 	if belt["from"]["kind"] == "chest":
 		source = chests[belt["from"]["index"]]["items"]
+	elif belt["from"]["kind"] == "kitchen":
+		source = kitchen(Balance.KITCHEN_ORDER[belt["from"]["index"]])["ready"]
 	for i in range(source.size() - 1, -1, -1):
 		if _belt_accepts(belt, source[i], true):
 			var item_id: String = source[i]
@@ -1082,6 +1282,8 @@ func _belt_deliver(belt_index: int, item_id: String) -> bool:
 			chests[belt["to"]["index"]]["items"].append(item_id)
 		"chute":
 			chute_items.append({"plant": item_id, "time_left": Balance.CHUTE_TIME})
+		"kitchen":
+			kitchen(Balance.KITCHEN_ORDER[belt["to"]["index"]])["items"].append(item_id)
 		_:
 			inventory(FIRST_BELT_ID + belt_index).append(item_id)
 			request_feed(FIRST_BELT_ID + belt_index)
@@ -1482,6 +1684,7 @@ func _new_game_data() -> void:
 	beetle_jobs = []
 	bird_crops = {}
 	chute_items = []
+	kitchens = {}
 	village_request = {}
 	village_done = 0
 	village_skip_wait = 0.0
@@ -1523,6 +1726,7 @@ func save_game() -> void:
 		"chute_items": chute_items,
 		"village_request": village_request,
 		"village_done": village_done,
+		"kitchens": kitchens,
 		"belts": belts,
 		"chute_to_pot": chute_to_pot,
 		"cook_dish": cook_dish,
@@ -1605,6 +1809,22 @@ func load_game() -> void:
 		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
 			known_dishes.append(str(dish_id))
 	village_done = int(data.get("village_done", 0))
+	var saved_kitchens: Dictionary = data.get("kitchens", {})
+	for id in saved_kitchens:
+		if not Balance.KITCHENS.has(id):
+			continue
+		var k := kitchen(str(id))
+		for item_id in saved_kitchens[id].get("items", []):
+			if Balance.PLANTS.has(item_id):
+				k["items"].append(str(item_id))
+		for item_id in saved_kitchens[id].get("ready", []):
+			if Balance.DISHES.has(item_id):
+				k["ready"].append(str(item_id))
+		k["order"] = str(saved_kitchens[id].get("order", ""))
+		var busy: Dictionary = saved_kitchens[id].get("cooking", {})
+		if Balance.DISHES.has(busy.get("dish", "")):
+			k["cooking"] = {"dish": str(busy["dish"]), "portions": int(busy.get("portions", 1)),
+				"time_left": float(busy.get("time_left", 1.0))}
 	var wanted: Dictionary = data.get("village_request", {})
 	if Balance.is_item(wanted.get("item", "")):
 		village_request = {"who": str(wanted.get("who", "A villager")), "item": str(wanted["item"]),
@@ -1616,7 +1836,7 @@ func load_game() -> void:
 	for saved_belt in data.get("belts", []):
 		var from: Dictionary = saved_belt.get("from", {})
 		var to: Dictionary = saved_belt.get("to", {})
-		var ok: bool = from.get("kind", "") in ["chest", "pot"] and to.get("kind", "") in ["chest", "pot", "mouth", "chute"]
+		var ok: bool = from.get("kind", "") in ["chest", "pot", "kitchen"] and to.get("kind", "") in ["chest", "pot", "mouth", "chute", "kitchen"]
 		for end in [from, to]:
 			if end.get("kind", "") == "chest" and (int(end.get("index", -1)) < 0 or int(end.get("index", -1)) >= chests.size()):
 				ok = false

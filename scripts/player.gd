@@ -159,6 +159,8 @@ func _process(delta: float) -> void:
 				Game.request_pot_stir(actor_id)
 			elif _at_board():
 				Game.request_village_skip(actor_id)
+			elif _kitchen_here() != "":
+				Game.request_kitchen_order(actor_id, _kitchen_here())
 			elif _at_hopper() and Game.has_upgrade("cooking_pot"):
 				Game.request_toggle_chute_target(actor_id)
 			elif main.beetles.listening >= 0:
@@ -273,6 +275,23 @@ func _find_action() -> Dictionary:
 				mini(have, wanted["need"] - wanted["given"]), Balance.item_name(wanted["item"]), ask, more]}
 		return {"type": "none", "text": ask + more}
 
+	# A village kitchen?
+	var kitchen_id := _kitchen_here()
+	if kitchen_id != "":
+		var k: Dictionary = Game.kitchen(kitchen_id)
+		var title: String = Balance.KITCHENS[kitchen_id]["title"]
+		var status := "%s. %s" % [title, Game.kitchen_status(kitchen_id)]
+		if kitchen_id != "pickler":
+			status += "\n[R] change what %s makes" % Balance.KITCHENS[kitchen_id]["name"]
+		if not k["ready"].is_empty() and not Game.is_full(actor_id):
+			return {"type": "kitchen_take", "kitchen": kitchen_id, "text": "Take %d x %s\n%s" % [
+				k["ready"].size(), Balance.item_name(k["ready"].back()), status]}
+		var fits := Game.kitchen_room_for(actor_id, kitchen_id)
+		if fits > 0:
+			return {"type": "kitchen_add", "kitchen": kitchen_id, "text": "Give %d to %s\n%s" % [
+				fits, Balance.KITCHENS[kitchen_id]["name"], status]}
+		return {"type": "none", "text": status}
+
 	# The cooking pot?
 	if _at_pot():
 		return _pot_action()
@@ -294,6 +313,14 @@ func _find_action() -> Dictionary:
 	return {}
 
 
+## The id of the village kitchen within reach, or "".
+func _kitchen_here() -> String:
+	for id in Game.open_kitchens():
+		if global_position.distance_to(Game.kitchen_position(id) * giant.size) < Balance.KITCHEN_REACH:
+			return id
+	return ""
+
+
 func _at_board() -> bool:
 	return Game.village_size() > 0 and main.village != null \
 		and global_position.distance_to(main.village.board_position()) < Balance.VILLAGE_REACH
@@ -311,6 +338,8 @@ func _belt_end_here() -> Dictionary:
 		return {"kind": "chest", "index": chest}
 	if _at_pot():
 		return {"kind": "pot", "index": 0}
+	if _kitchen_here() != "":
+		return {"kind": "kitchen", "index": Balance.KITCHEN_ORDER.find(_kitchen_here())}
 	if _at_hopper():
 		return {"kind": "chute", "index": 0}
 	if global_position.distance_to(giant.feed_spot()) < giant.feed_radius():
@@ -338,7 +367,7 @@ func _press_belt() -> void:
 	var existing := Game.belt_from(here)
 	if existing >= 0:
 		Game.request_remove_belt(actor_id, existing)
-	elif not here["kind"] in ["chest", "pot"]:
+	elif not here["kind"] in ["chest", "pot", "kitchen"]:
 		Game.toast.emit("A vine belt starts at a chest or the cooking pot, and can end here.")
 	elif Game.belts_in_pocket() <= 0:
 		Game.toast.emit("You have no vine belts left. The stall sells them.")
@@ -361,7 +390,7 @@ func _belt_hint() -> String:
 		return ""
 	if Game.belt_from(here) >= 0:
 		return "[V] roll up the belt that starts here"
-	if here["kind"] in ["chest", "pot"] and Game.belts_in_pocket() > 0:
+	if here["kind"] in ["chest", "pot", "kitchen"] and Game.belts_in_pocket() > 0:
 		return "[V] start a vine belt here (%d left)" % Game.belts_in_pocket()
 	return ""
 
@@ -498,6 +527,10 @@ func _do_action() -> void:
 			Game.request_chute(actor_id)
 		"bird":
 			Game.request_set_bird_crop(actor_id, _action["region"])
+		"kitchen_add":
+			Game.request_kitchen_add(actor_id, _action["kitchen"])
+		"kitchen_take":
+			Game.request_kitchen_take(actor_id, _action["kitchen"])
 		"village_give":
 			Game.request_village_give(actor_id)
 		"pot_add":
