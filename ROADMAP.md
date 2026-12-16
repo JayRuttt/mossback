@@ -219,7 +219,7 @@ friend.
 | --- | --- | --- |
 | 6.1 | The wake (built) | Fill the final stage and the giant stands up and walks away. |
 | 6.2 | Seed Bank (built) | Permanent upgrades you keep between runs. |
-| 6.3 | A second valley | A new valley with one changed rule, so the next run plays differently. |
+| 6.3 | A second valley (built) | A new valley with one changed rule, so the next run plays differently. |
 | 6.4 | Late crops | Four rare plants unlocked through the Seed Bank, so later runs have new things to grow. |
 
 **Finish line:** Jay finishes a full run (target 8 to 12 hours) and starts a second.

@@ -52,6 +52,7 @@ var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
 var woken := false                   ## True once the giant has woken up in this garden.
 var play_seconds: float = 0.0        ## How long this garden has been played.
+var valley: String = "sunny"          ## Which valley this garden is in (see Balance.VALLEYS).
 var bank_seeds: int = 0               ## Golden seeds waiting to be spent in the Seed Bank.
 var bank_upgrades: Dictionary = {}    ## Seed Bank upgrade id -> level. Kept between gardens.
 var bank_recipes: Array = []          ## Every dish ever found, in any garden.
@@ -136,7 +137,7 @@ func is_belly_tile(index: int) -> bool:
 
 ## The forest and the wetland never dry out.
 func is_always_wet(index: int) -> bool:
-	return index >= Balance.BEARD_START
+	return valley == "rain" or index >= Balance.BEARD_START
 
 ## True while a ripe plant here has been shaken loose by a hiccup.
 func is_tile_loose(index: int) -> bool:
@@ -237,6 +238,14 @@ func tile_traits(index: int) -> Array:
 	var traits: Array = Balance.REGIONS[tile_region(index)]["traits"].duplicate()
 	if index < Balance.BEARD_START and index >= Balance.HEART_PLAINS_START:
 		traits.append_array(Balance.HEART_PLAINS_TRAITS)
+	if valley == "rain":
+		# It always rains in the Rainy Hollow: nowhere is sunny or dry.
+		var rainy: Array = []
+		for trait_id in traits:
+			var swapped: String = Balance.RAIN_TRAIT_SWAPS.get(trait_id, trait_id)
+			if not rainy.has(swapped):
+				rainy.append(swapped)
+		return rainy
 	return traits
 
 
@@ -1838,6 +1847,7 @@ func save_game() -> void:
 		"growth": growth,
 		"stage": stage,
 		"woken": woken,
+		"valley": valley,
 		"play_seconds": play_seconds,
 		"upgrades": upgrades,
 		"tiles": tiles,
@@ -1887,6 +1897,9 @@ func load_game() -> void:
 			recent_foods[plant_id] = float(data["recent_foods"][plant_id])
 	stage = clampi(int(data.get("stage", 0)), 0, Balance.STAGE_GOALS.size())
 	woken = bool(data.get("woken", false)) and is_final_stage()
+	valley = str(data.get("valley", "sunny"))
+	if not Balance.VALLEYS.has(valley):
+		valley = "sunny"
 	play_seconds = float(data.get("play_seconds", 0.0))
 	for id in data.get("upgrades", {}):
 		if Balance.UPGRADES.has(id):
@@ -2160,8 +2173,11 @@ func play_time_text() -> String:
 	return "%d hours %d minutes" % [minutes / 60, minutes % 60]
 
 
-func reset_game() -> void:
+## Wipes the garden. Give a valley id to start the new one somewhere else.
+func reset_game(new_valley: String = "") -> void:
 	save_bank()      # remembers this garden's recipes before it is wiped
+	if Balance.VALLEYS.has(new_valley) and (new_valley == "sunny" or wakes > 0):
+		valley = new_valley
 	_new_game_data()
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))

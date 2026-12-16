@@ -491,15 +491,24 @@ func _build_ending() -> void:
 		Game.save_game()
 		get_tree().reload_current_scene())
 	box.add_child(stay)
-	var again := Button.new()
-	again.name = "Again"
-	again.text = "Start a new garden (keeps the Seed Bank, erases the rest)"
-	again.custom_minimum_size = Vector2(0.0, 48.0)
-	again.pressed.connect(func(): Game.reset_game())
-	box.add_child(again)
+	box.add_child(_make_label("Or start a new garden. The Seed Bank is kept, the rest is erased.", 16, BROWN.lightened(0.2)))
+	for valley_id in Balance.VALLEY_ORDER:
+		box.add_child(_valley_button(valley_id))
 
 
 # ---------------------------------------------------------------- seed bank --
+
+## A button that wipes the garden and starts a new one in the given valley.
+func _valley_button(valley_id: String) -> Button:
+	var info: Dictionary = Balance.VALLEYS[valley_id]
+	var button := Button.new()
+	button.name = "Valley " + valley_id
+	button.text = "New garden in %s\n%s" % [info["the_name"], info["desc"]]
+	button.add_theme_font_size_override("font_size", 15)
+	button.custom_minimum_size = Vector2(0.0, 48.0)
+	button.pressed.connect(func(): Game.reset_game(valley_id))
+	return button
+
 
 ## True while the title screen, the ending or the Seed Bank is in front.
 func _title_up() -> bool:
@@ -601,6 +610,8 @@ func _start_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Sfx.play("click")
 	# Tell the player what happened while the game was closed.
+	if Game.valley == "rain" and Game.stats["planted"] == 0:
+		show_banner("The Rainy Hollow\n" + Balance.VALLEYS["rain"]["desc"], 8.0)
 	if Game.away_report != "":
 		show_banner(Game.away_report, 7.0)
 		Game.away_report = ""
@@ -881,7 +892,8 @@ func _build_start_screen() -> void:
 	var title := _make_label("MOSSBACK", 54, GREEN.darkened(0.25))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var pitch := _make_label("A stone giant is asleep in the valley.\nGrow a garden on its back. Feed it. See what happens.", 19, BROWN)
+	var pitch := _make_label("A stone giant is asleep in %s.\nGrow a garden on its back. Feed it. See what happens." % (
+		Balance.VALLEYS[Game.valley]["the_name"] if Game.wakes > 0 or Game.valley != "sunny" else "the valley"), 19, BROWN)
 	pitch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(pitch)
 	box.add_child(HSeparator.new())
@@ -894,6 +906,12 @@ func _build_start_screen() -> void:
 	box.add_child(button)
 	if Game.wakes > 0:
 		box.add_child(_bank_button(_start))
+		# Once you have woken a giant you can move to another valley.
+		for valley_id in Balance.VALLEY_ORDER:
+			if valley_id != Game.valley:
+				var move := _valley_button(valley_id)
+				move.text = "Erase this garden and start a " + move.text.substr(0, 1).to_lower() + move.text.substr(1)
+				box.add_child(move)
 	player.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if Game.skip_title:

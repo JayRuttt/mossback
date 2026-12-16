@@ -113,6 +113,10 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   screen and, after your first wake, on the title screen) on things you keep in every
   garden: starting coins, faster plants, more growth per bite, bigger pockets, a beetle
   from the start, and a cookbook that remembers your recipes.
+- After your first wake you can start a new garden in a second valley, the Rainy
+  Hollow. It always rains there: soil never dries out, but nowhere is sunny or dry, so
+  every patch counts as shady and damp. Plants that love shade and damp thrive and sun
+  lovers sulk. You pick the valley on the ending screen or the title screen.
 - The pause menu (Esc) has settings: volume, how loud the snoring is, mouse speed,
   flipping the mouse up and down, and fullscreen. They are remembered, and "Start
   over" does not reset them.
