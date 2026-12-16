@@ -76,6 +76,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   the cooking pot and ends at the pot, the mouth, another chest or the top of the
   vine chute. Chests feed the pot raw plants, and the pot sends out finished dishes.
   Once you own the pot, the vine chute can end at the pot instead of the mouth.
+- The Tinyfolk Cook from the stall runs the pot for you. Open the recipe book (B)
+  and click "Tell the cook to make this" on a dish you have found. The cook is
+  slower than you and only lets the plants for that dish into the pot.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

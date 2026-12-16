@@ -96,6 +96,11 @@ const POT_KINDS := 3
 ## Cooking takes this long, plus a little for every extra portion.
 const POT_TIME := 4.0
 const POT_TIME_PER_PORTION := 1.0
+## The cook: slower than your own stirring, and only makes dishes you have found.
+const COOK_THINK_TIME := 2.0     # seconds the cook waits before starting a batch
+const COOK_SLOWNESS := 1.5       # the cook's batches take this many times longer than yours
+const COOK_BATCH := 4            # the most portions the cook makes at once
+const COOK_SHELF := 12           # the cook stops while this many dishes wait in the pot
 ## Coins the tinyfolk pay the first time you cook each dish.
 const RECIPE_REWARD := 40
 const POT_REACH := 3.6      # how close you stand to use the pot
@@ -246,6 +251,10 @@ const UPGRADES := {
 		"name": "Vine Chute", "cost": 220, "min_stage": 2,
 		"desc": "A slide from the giant's back to its mouth. Drop food in at the top and it rolls down by itself.",
 	},
+	"cook": {
+		"name": "Tinyfolk Cook", "cost": 500, "min_stage": 2, "needs": "cooking_pot",
+		"desc": "A cook moves in beside the pot. Choose a dish you have found in the recipe book (B) and the cook makes it for as long as the plants arrive.",
+	},
 	"vine_belt": {
 		"name": "Vine Belt", "cost": 120, "min_stage": 2, "repeat": true,
 		"cost_growth": 1.5, "max": 6,
@@ -295,7 +304,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt",
+	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]

@@ -371,7 +371,10 @@ func _pot_action() -> Dictionary:
 	if kinds.size() >= 2 and not Game.tried_mixes.has(Game.mix_key(kinds)):
 		return {"type": "pot_stir", "text": "Stir the pot" + extra.replace("\n[R] Stir:", ":")}
 	if kinds.is_empty():
-		return {"type": "none", "text": "The cooking pot. Drop in two or three different plants, then stir.\n[B] recipe book"}
+		var order := ""
+		if Game.has_upgrade("cook"):
+			order = "\nThe cook's order: %s" % (Balance.item_name(Game.cook_order()) if Game.cook_order() != "" else "none yet")
+		return {"type": "none", "text": "The cooking pot. Drop in two or three different plants, then stir.%s\n[B] recipe book" % order}
 	return {"type": "none", "text": "The pot is waiting." + extra}
 
 
