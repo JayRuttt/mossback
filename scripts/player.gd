@@ -207,6 +207,15 @@ func _find_action() -> Dictionary:
 			return {"type": "take", "chest": chest, "text": "Take food from the chest (%d inside)" % stored}
 		return {"type": "none", "text": "An empty chest. Press Q to pick it up."}
 
+	# A seed bird's perch?
+	if main.birds:
+		var region: String = main.birds.perch_near(here, Balance.BIRD_PERCH_REACH)
+		if region != "":
+			var choices := Game.bird_choices(region)
+			var next: String = choices[(choices.find(Game.bird_crop(region)) + 1) % choices.size()]
+			return {"type": "bird", "region": region, "text": "Tell the seed bird to sow: %s" % (
+				Balance.PLANTS[next]["name"] if next != "" else "nothing (rest)")}
+
 	# 3. The nose hair that dangles beside the mouth?
 	if here.distance_to(giant.tickle_spot()) < giant.tickle_radius():
 		return {"type": "sneeze", "text": "Tug the nose hair (a sneeze ride up to the garden)"}
@@ -311,6 +320,8 @@ func _do_action() -> void:
 			Game.request_take(actor_id, _action["chest"])
 		"sneeze":
 			Game.request_sneeze(actor_id)
+		"bird":
+			Game.request_set_bird_crop(actor_id, _action["region"])
 		"shop":
 			main.open_shop()
 

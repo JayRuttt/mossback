@@ -25,6 +25,11 @@ const BEARD_CENTER := Vector3(-9.0, 0.0, -53.0)
 const SPAWN_SPOT := Vector3(1.5, 0.0, 5.0)
 ## The beetle nest, on the giant's back behind the garden.
 const NEST_SPOT := Vector3(0.0, 0.0, 17.5)
+## Where each region's seed bird perch stands.
+const PERCH_SPOTS := {
+	"back": Vector3(10.5, 0.0, 15.5),
+	"beard": Vector3(-9.0, 0.0, -47.5),
+}
 ## Where the nose hair touches the ground, and where a sneeze lands you.
 const TICKLE_SPOT := Vector3(3.5, 0.0, -41.5)
 const TICKLE_RADIUS := 2.4

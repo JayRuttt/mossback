@@ -137,6 +137,10 @@ const UPGRADES := {
 		"cost_growth": 2.0, "max": 3,
 		"desc": "Every beetle carries 2 more things per trip.",
 	},
+	"seed_bird": {
+		"name": "Seed Birds", "cost": 140, "min_stage": 2,
+		"desc": "A bird for each region that replants empty patches. Press E at its perch to choose the crop.",
+	},
 	"trowel": {
 		"name": "Shiny Trowel", "cost": 120, "min_stage": 2,
 		"desc": "Every harvest gives 2 items instead of 1.",
@@ -161,7 +165,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs",
+	"beetle_boots", "beetle_packs", "seed_bird",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]
 
@@ -199,3 +203,14 @@ const BEETLE_TALK_REACH := 4.0    # how close you need to be to give a beetle or
 const BEETLE_SPEED := 6.0              # metres per second with no boots
 const BEETLE_SPEED_PER_BOOTS := 0.25   # each Tiny Boots upgrade adds this share of speed
 const BEETLE_CARRY_PER_PACK := 2       # each Beetle Backpacks upgrade adds this many items
+
+
+# ---------------------------------------------------------------- regions --
+## The places you can garden. Seed birds work one region each.
+const REGIONS := {
+	"back": {"name": "Spine Meadow"},
+	"beard": {"name": "Beard Forest"},
+}
+const REGION_ORDER := ["back", "beard"]
+const BIRD_PECK_TIME := 0.8   # seconds a seed bird spends planting one patch
+const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its crop
