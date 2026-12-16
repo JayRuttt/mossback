@@ -127,6 +127,16 @@ const UPGRADES := {
 		"cost_growth": 2.0, "max": 6,
 		"desc": "A beetle in a tiny hat. Starts as a Picker. Walk up and press R to make it a Hauler or Waterer.",
 	},
+	"beetle_boots": {
+		"name": "Tiny Boots", "cost": 90, "min_stage": 2, "repeat": true,
+		"cost_growth": 2.0, "max": 3,
+		"desc": "Six little boots each. Every beetle walks 25% faster.",
+	},
+	"beetle_packs": {
+		"name": "Beetle Backpacks", "cost": 110, "min_stage": 2, "repeat": true,
+		"cost_growth": 2.0, "max": 3,
+		"desc": "Every beetle carries 2 more things per trip.",
+	},
 	"trowel": {
 		"name": "Shiny Trowel", "cost": 120, "min_stage": 2,
 		"desc": "Every harvest gives 2 items instead of 1.",
@@ -151,6 +161,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
+	"beetle_boots", "beetle_packs",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]
 
@@ -185,3 +196,6 @@ const BEETLE_JOB_ORDER := ["pick", "haul", "water"]
 const BEETLE_NAMES := ["Bertie", "Mo", "Pip", "Dot", "Gus", "Nell"]
 const BEETLE_WATER_BELOW := 5.0   # waterers top up a patch with fewer seconds of water than this
 const BEETLE_TALK_REACH := 4.0    # how close you need to be to give a beetle orders
+const BEETLE_SPEED := 6.0              # metres per second with no boots
+const BEETLE_SPEED_PER_BOOTS := 0.25   # each Tiny Boots upgrade adds this share of speed
+const BEETLE_CARRY_PER_PACK := 2       # each Beetle Backpacks upgrade adds this many items
