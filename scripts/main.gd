@@ -16,6 +16,17 @@ const HELPERS_SCRIPT := preload("res://scripts/helpers.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
+
+# The light. The sun is warm and the shade is cool and blue. If the game looks too
+# dark or too pale, these are the numbers to change.
+const SUN_COLOR := Color(1.0, 0.94, 0.82)
+const SUN_LIGHT := 0.75            ## How bright things are in the sun.
+const SHADE_COLOR := Color(0.62, 0.72, 0.92)
+const SHADE_LIGHT := 0.25          ## How bright things are in the shade.
+const RAIN_SUN_LIGHT := 0.4
+const RAIN_SHADE_COLOR := Color(0.7, 0.76, 0.86)
+const RAIN_SHADE_LIGHT := 0.34
+
 var giant: Node3D
 var garden: Node3D
 var player: CharacterBody3D
@@ -418,12 +429,24 @@ func _build_sky_and_light() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = 0.4
+	# Shadows are filled with a cool sky blue, and the sun is warm. Keeping the two
+	# well apart is what stops the picture looking washed out.
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = SHADE_COLOR
+	environment.ambient_light_energy = SHADE_LIGHT
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.85, 0.87, 0.85)
-	environment.fog_density = 0.0009
+	environment.fog_light_color = Color(0.78, 0.86, 0.93)
+	environment.fog_density = 0.0007
 	environment.fog_sky_affect = 0.0
+	# A touch more colour, and a soft glow round anything that shines.
+	environment.adjustment_enabled = true
+	environment.adjustment_saturation = 1.12
+	environment.adjustment_contrast = 1.04
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.5
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = 1.0
 	var rainy: bool = Game.valley == "rain"
 	if rainy:
 		# The Rainy Hollow: a grey sky, thicker mist and a dimmer sun.
@@ -432,20 +455,22 @@ func _build_sky_and_light() -> void:
 		sky_material.ground_horizon_color = Color(0.7, 0.73, 0.76)
 		environment.fog_light_color = Color(0.68, 0.72, 0.76)
 		environment.fog_density = 0.003
-		environment.ambient_light_energy = 0.55
+		environment.ambient_light_color = RAIN_SHADE_COLOR
+		environment.ambient_light_energy = RAIN_SHADE_LIGHT
+		environment.adjustment_saturation = 0.95
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, 140.0, 0.0)
-	sun.light_color = Color(1.0, 0.95, 0.85)
-	sun.light_energy = 0.85
+	sun.light_color = SUN_COLOR
+	sun.light_energy = SUN_LIGHT
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 160.0
 	if rainy:
 		sun.light_color = Color(0.82, 0.88, 0.95)
-		sun.light_energy = 0.55
+		sun.light_energy = RAIN_SUN_LIGHT
 	add_child(sun)
 	if rainy:
 		# Rain that follows the camera, so it is always raining where you look.
@@ -486,7 +511,7 @@ func _build_valley() -> void:
 		var angle := TAU * i / 14.0 + random.randf() * 0.2
 		var distance := 300.0 + random.randf() * 120.0
 		var radius := 90.0 + random.randf() * 80.0
-		var green := Color(0.42, 0.62, 0.42).lerp(Color(0.55, 0.7, 0.62), random.randf())
+		var green := Color(0.3, 0.5, 0.33).lerp(Color(0.4, 0.58, 0.5), random.randf())
 		if Game.valley == "rain":
 			green = green.lerp(Color(0.4, 0.48, 0.55), 0.6)
 		Build.sphere(self, radius, green, Vector3(cos(angle) * distance, -radius * 0.25, sin(angle) * distance),

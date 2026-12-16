@@ -166,6 +166,8 @@ All the files are in the `scripts` folder, and each one starts with a plain-Engl
 - `music.gd` plays the songs and the background sounds. `sfx.gd` plays the short sounds.
 - `garden.gd` and `plant_visuals.gd` draw the soil and plants. `hud.gd` is the screen text
   and the shop. `main.gd` builds the world and runs the growth cutscene.
+- Too dark or too pale? The brightness of the sun and the shade are four numbers at the
+  top of `main.gd` (`SUN_LIGHT`, `SHADE_LIGHT` and their colours).
 
 ## Changing the music
 
