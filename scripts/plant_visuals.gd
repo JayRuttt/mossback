@@ -10,6 +10,11 @@ const BUSH := Color(0.3, 0.55, 0.3)
 const HONEY := Color(0.98, 0.72, 0.2)
 const WHISKER := Color(0.88, 0.9, 0.82)
 const BEARDBERRY := Color(0.55, 0.35, 0.8)
+const PEPPER := Color(0.92, 0.3, 0.15)
+const DOUGH := Color(0.93, 0.85, 0.68)
+const FIZZ := Color(0.6, 0.92, 0.82)
+const REED := Color(0.55, 0.75, 0.4)
+const SUGAR := Color(1.0, 0.85, 0.92)
 const BOWL := Color(0.62, 0.45, 0.3)
 const MELON := Color(0.98, 0.55, 0.25)
 const MELON_STRIPE := Color(0.95, 0.8, 0.3)
@@ -36,6 +41,14 @@ static func color_of(plant_id: String) -> Color:
 			return PIP
 		"humclover":
 			return CLOVER_BLOOM
+		"pepperpod":
+			return PEPPER
+		"doughroot":
+			return DOUGH
+		"fizzcap":
+			return FIZZ
+		"sugarreed":
+			return SUGAR
 	return MOSS
 
 ## A full-grown plant standing on its soil patch, about a metre across.
@@ -102,6 +115,40 @@ static func make_plant(plant_id: String) -> Node3D:
 				var spot := Vector3(cos(angle) * 0.3, 0.38, sin(angle) * 0.3)
 				Build.cylinder(root, 0.02, 0.02, 0.3, BUSH, spot - Vector3(0.0, 0.15, 0.0))
 				Build.sphere(root, 0.11, CLOVER_BLOOM, spot, Vector3.ONE, 0.3, 8)
+		"pepperpod":
+			# A little bush with long red pods hanging from it.
+			Build.sphere(root, 0.5, BUSH, Vector3(0.0, 0.7, 0.0), Vector3(1.0, 0.8, 1.0))
+			Build.cylinder(root, 0.06, 0.08, 0.5, BUSH.darkened(0.2), Vector3(0.0, 0.25, 0.0))
+			for i in 4:
+				var angle := TAU * i / 4.0 + 0.3
+				var pod := Build.sphere(root, 0.12, PEPPER, Vector3(cos(angle) * 0.5, 0.5, sin(angle) * 0.5), Vector3(0.8, 2.2, 0.8), 0.25, 8)
+				pod.rotation.z = 0.3 * cos(angle)
+		"doughroot":
+			# A fat pale root, half out of the soil, with a tuft of leaves on top.
+			Build.sphere(root, 0.5, DOUGH, Vector3(0.0, 0.3, 0.0), Vector3(1.0, 0.9, 1.0), 0.0, 10)
+			Build.sphere(root, 0.3, DOUGH.darkened(0.06), Vector3(0.35, 0.2, 0.2), Vector3.ONE, 0.0, 8)
+			Build.sphere(root, 0.26, DOUGH.darkened(0.06), Vector3(-0.3, 0.18, -0.25), Vector3.ONE, 0.0, 8)
+			for i in 3:
+				var leaf := Build.sphere(root, 0.3, BUSH.lightened(0.1), Vector3(0.0, 0.95, 0.0), Vector3(0.25, 1.3, 0.6), 0.0, 8)
+				leaf.rotation = Vector3(0.5, TAU * i / 3.0, 0.0)
+		"fizzcap":
+			# Pale green mushrooms with bubbles floating up off them.
+			for i in 3:
+				var angle := TAU * i / 3.0
+				var base := Vector3(cos(angle) * 0.35, 0.0, sin(angle) * 0.35)
+				var size := 0.8 + 0.25 * i
+				Build.cylinder(root, 0.07 * size, 0.1 * size, 0.5 * size, STEM, base + Vector3(0.0, 0.25 * size, 0.0))
+				Build.sphere(root, 0.32 * size, FIZZ, base + Vector3(0.0, 0.52 * size, 0.0), Vector3(1.0, 0.55, 1.0), 0.4, 10)
+				Build.sphere(root, 0.07, Color(1.0, 1.0, 1.0), base + Vector3(0.1, 0.85 * size, 0.0), Vector3.ONE, 0.6, 6)
+				Build.sphere(root, 0.05, Color(1.0, 1.0, 1.0), base + Vector3(-0.08, 1.05 * size, 0.06), Vector3.ONE, 0.6, 6)
+		"sugarreed":
+			# Tall thin reeds with fluffy pink tops.
+			for i in 5:
+				var angle := TAU * i / 5.0
+				var base := Vector3(cos(angle) * 0.3, 0.0, sin(angle) * 0.3)
+				var tall := 1.3 + 0.25 * (i % 3)
+				Build.cylinder(root, 0.035, 0.05, tall, REED, base + Vector3(0.0, tall * 0.5, 0.0))
+				Build.sphere(root, 0.12, SUGAR, base + Vector3(0.0, tall + 0.1, 0.0), Vector3(1.0, 2.0, 1.0), 0.3, 8)
 	return root
 
 ## One harvested item, small enough to carry.
@@ -141,6 +188,18 @@ static func make_item(plant_id: String) -> Node3D:
 		"humclover":
 			Build.sphere(root, 0.16, CLOVER, Vector3.ZERO, Vector3(1.0, 0.5, 1.0), 0.0, 8)
 			Build.sphere(root, 0.1, CLOVER_BLOOM, Vector3(0.0, 0.1, 0.0), Vector3.ONE, 0.3, 8)
+		"pepperpod":
+			Build.sphere(root, 0.12, PEPPER, Vector3.ZERO, Vector3(2.2, 0.8, 0.8), 0.25, 8)
+			Build.sphere(root, 0.05, BUSH, Vector3(0.26, 0.02, 0.0), Vector3.ONE, 0.0, 6)
+		"doughroot":
+			Build.sphere(root, 0.22, DOUGH, Vector3.ZERO, Vector3(1.0, 0.8, 1.0), 0.0, 8)
+			Build.sphere(root, 0.12, DOUGH.darkened(0.06), Vector3(0.16, 0.0, 0.08), Vector3.ONE, 0.0, 6)
+		"fizzcap":
+			Build.cylinder(root, 0.05, 0.07, 0.2, STEM, Vector3(0.0, -0.05, 0.0))
+			Build.sphere(root, 0.2, FIZZ, Vector3(0.0, 0.08, 0.0), Vector3(1.0, 0.55, 1.0), 0.4, 8)
+		"sugarreed":
+			Build.cylinder(root, 0.04, 0.04, 0.45, REED, Vector3.ZERO).rotation.z = PI * 0.5
+			Build.sphere(root, 0.09, SUGAR, Vector3(0.26, 0.0, 0.0), Vector3(2.0, 1.0, 1.0), 0.3, 6)
 	return root
 
 static func _mushroom(parent: Node, pos: Vector3, size: float) -> void:

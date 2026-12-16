@@ -27,7 +27,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | Shift (hold) | Run |
 | Space | Jump |
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
-| 1 to 8 | Choose which seed to plant |
+| 1 to 9, 0, - and = | Choose which seed to plant |
+| Z and X | Step to the previous or next seed you own |
 | Q | Put down a storage chest, or pick up an empty one. At the cooking pot: take raw plants back out |
 | B or Tab | Open the recipe book (once you own the cooking pot) |
 | V | Lay a vine belt: press it at a chest or the cooking pot, then where the belt should go. V at the start of a belt rolls it back up |
@@ -79,6 +80,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - The Tinyfolk Cook from the stall runs the pot for you. Open the recipe book (B)
   and click "Tell the cook to make this" on a dish you have found. The cook is
   slower than you and only lets the plants for that dish into the pot.
+- Four kitchen crops (Pepper Pod, Dough Root, Fizzcap and Sugar Reed) are worth
+  almost nothing raw, but they are the ingredients of the seven best dishes.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

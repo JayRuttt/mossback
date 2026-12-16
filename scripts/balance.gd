@@ -53,8 +53,32 @@ const PLANTS := {
 		"unlock": "humclover_seeds", "word": "clover",
 		"likes": ["dry"], "helps_neighbours": true,
 	},
+	# ---- The kitchen crops. Worth very little raw, but they make the best dishes.
+	"pepperpod": {
+		"name": "Pepper Pod", "grow_time": 50.0, "growth": 3.0, "sell": 3,
+		"unlock": "pepperpod_seeds", "word": "something spicy",
+		"likes": ["warm"], "hates": ["damp"],
+	},
+	"doughroot": {
+		"name": "Dough Root", "grow_time": 70.0, "growth": 4.0, "sell": 4,
+		"unlock": "doughroot_seeds", "word": "bread",
+		"likes": ["dry"],
+	},
+	"fizzcap": {
+		"name": "Fizzcap", "grow_time": 45.0, "growth": 3.0, "sell": 3,
+		"unlock": "fizzcap_spores", "word": "fizz",
+		"likes": ["shady"], "hates": ["warm"],
+	},
+	"sugarreed": {
+		"name": "Sugar Reed", "grow_time": 60.0, "growth": 3.0, "sell": 3,
+		"unlock": "sugarreed_seeds", "word": "sugar",
+		"likes": ["damp"], "thirsty": true,
+	},
 }
-const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry", "sunmelon", "dewcup", "pipberry", "humclover"]
+const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry", "sunmelon", "dewcup", "pipberry", "humclover",
+	"pepperpod", "doughroot", "fizzcap", "sugarreed"]
+## The key that picks each seed, in the same order. Z and X also step through them.
+const SEED_KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
 
 ## Dishes from the cooking pot. "needs" is the two or three different plants that go
 ## in (one of each per portion). A dish is worth far more than its plants were raw.
@@ -88,8 +112,38 @@ const DISHES := {
 		"name": "Melon Feast", "needs": ["sunmelon", "dewcup", "beardberry"], "growth": 250.0, "sell": 220,
 		"word": "a feast", "color": Color(1.0, 0.6, 0.3),      # raw: 99
 	},
+	# ---- Dishes made with the kitchen crops: the best food in the game.
+	"pepper_soup": {
+		"name": "Pepper Soup", "needs": ["pepperpod", "glowcap"], "growth": 75.0, "sell": 68,
+		"word": "something hot", "color": Color(0.9, 0.35, 0.2),     # raw: 8
+	},
+	"honey_bread": {
+		"name": "Honey Bread", "needs": ["doughroot", "honeybell"], "growth": 110.0, "sell": 100,
+		"word": "bread and honey", "color": Color(0.9, 0.7, 0.4),    # raw: 24
+	},
+	"fizzy_dew": {
+		"name": "Fizzy Dew", "needs": ["fizzcap", "dewcup"], "growth": 90.0, "sell": 80,
+		"word": "a fizzy drink", "color": Color(0.6, 0.95, 0.85),    # raw: 15
+	},
+	"berry_candy": {
+		"name": "Berry Candy", "needs": ["sugarreed", "beardberry"], "growth": 105.0, "sell": 95,
+		"word": "sweets", "color": Color(0.85, 0.4, 0.8),            # raw: 15
+	},
+	"pip_tart": {
+		"name": "Pip Tart", "needs": ["doughroot", "pipberry", "sugarreed"], "growth": 170.0, "sell": 150,
+		"word": "a tart", "color": Color(0.85, 0.3, 0.4),            # raw: 11
+	},
+	"giant_pizza": {
+		"name": "Giant's Pizza", "needs": ["doughroot", "pepperpod", "glowcap"], "growth": 160.0, "sell": 145,
+		"word": "pizza", "color": Color(0.95, 0.55, 0.25),           # raw: 12
+	},
+	"melon_float": {
+		"name": "Melon Fizz Float", "needs": ["sunmelon", "fizzcap", "sugarreed"], "growth": 360.0, "sell": 320,
+		"word": "a float", "color": Color(1.0, 0.75, 0.6),           # raw: 81
+	},
 }
-const DISH_ORDER := ["glowmoss_soup", "honey_moss_cake", "forest_stew", "beard_jam", "pip_pie", "dew_tea", "melon_feast"]
+const DISH_ORDER := ["glowmoss_soup", "honey_moss_cake", "forest_stew", "beard_jam", "pip_pie", "dew_tea", "melon_feast",
+	"pepper_soup", "honey_bread", "fizzy_dew", "berry_candy", "giant_pizza", "pip_tart", "melon_float"]
 ## The pot holds this many raw plants, of at most this many different kinds.
 const POT_CAPACITY := 24
 const POT_KINDS := 3
@@ -251,6 +305,22 @@ const UPGRADES := {
 		"name": "Vine Chute", "cost": 220, "min_stage": 2,
 		"desc": "A slide from the giant's back to its mouth. Drop food in at the top and it rolls down by itself.",
 	},
+	"pepperpod_seeds": {
+		"name": "Pepper Pod Seeds", "cost": 300, "min_stage": 2, "needs": "cooking_pot",
+		"desc": "A kitchen crop (press 9). Worth almost nothing raw, but it makes hot dishes. Likes the warm Heart Plains, hates damp.",
+	},
+	"doughroot_seeds": {
+		"name": "Dough Root Seeds", "cost": 350, "min_stage": 2, "needs": "cooking_pot",
+		"desc": "A kitchen crop (press 0). A floury root for breads, tarts and pizza. Slow. Likes dry ground.",
+	},
+	"fizzcap_spores": {
+		"name": "Fizzcap Spores", "cost": 400, "min_stage": 2, "needs": "cooking_pot",
+		"desc": "A kitchen crop (press -). A bubbly mushroom for drinks and floats. Likes shade, hates warmth.",
+	},
+	"sugarreed_seeds": {
+		"name": "Sugar Reed Seeds", "cost": 450, "min_stage": 2, "needs": "cooking_pot",
+		"desc": "A kitchen crop (press =). Sweetens candy, tarts and floats. Only grows in wet soil, and likes it damp.",
+	},
 	"cook": {
 		"name": "Tinyfolk Cook", "cost": 500, "min_stage": 2, "needs": "cooking_pot",
 		"desc": "A cook moves in beside the pot. Choose a dish you have found in the recipe book (B) and the cook makes it for as long as the plants arrive.",
@@ -305,6 +375,7 @@ const UPGRADES := {
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
 	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook",
+	"pepperpod_seeds", "doughroot_seeds", "fizzcap_spores", "sugarreed_seeds",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]

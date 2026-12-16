@@ -134,6 +134,16 @@ func _process(delta: float) -> void:
 			else:
 				Game.toast.emit("You don't have those seeds yet. Try the stall.")
 
+	# Z and X step back and forth through the seeds you own.
+	for step in [-1, 1]:
+		if Input.is_action_just_pressed("seed_prev" if step < 0 else "seed_next"):
+			var owned: Array = []
+			for plant_id in Balance.PLANT_ORDER:
+				if Game.is_seed_unlocked(plant_id):
+					owned.append(plant_id)
+			selected_seed = owned[posmod(owned.find(selected_seed) + step, owned.size())]
+			Sfx.play("click")
+
 	var at_pot := _at_pot()
 	if Input.is_action_just_pressed("place"):
 		if at_pot and not Game.pot_items.is_empty():
