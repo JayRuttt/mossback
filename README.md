@@ -30,7 +30,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | 1 to 8 | Choose which seed to plant |
 | Q | Put down a storage chest, or pick up an empty one. At the cooking pot: take raw plants back out |
 | B or Tab | Open the recipe book (once you own the cooking pot) |
-| R | Change the job of the beetle you are standing next to. At the cooking pot: stir |
+| V | Lay a vine belt: press it at a chest or the cooking pot, then where the belt should go. V at the start of a belt rolls it back up |
+| R | Change the job of the beetle you are standing next to. At the cooking pot: stir. At the top of the vine chute: send food to the pot or the mouth |
 | Esc | Pause and free the mouse |
 
 ## What there is to do
@@ -71,6 +72,10 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - Once you own the Cooking Pot, about half of the giant's cravings are for a dish.
   A dish craving lasts three minutes, needs two of the dish, and pays triple. If it
   dreams of a dish you have not found, the recipe book's hints will help.
+- Vine Belts from the stall carry food by themselves. A belt starts at a chest or
+  the cooking pot and ends at the pot, the mouth, another chest or the top of the
+  vine chute. Chests feed the pot raw plants, and the pot sends out finished dishes.
+  Once you own the pot, the vine chute can end at the pot instead of the mouth.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

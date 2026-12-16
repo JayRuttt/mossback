@@ -656,5 +656,6 @@ func _controls_text() -> String:
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
 		+ "Place or pick up a chest: Q     Change a beetle's job: R\n"
+		+ "Vine belts: V at a chest or the pot, then V where it should go\n"
 		+ "Recipe book: B     At the cooking pot: E add or take, R stir, Q take back\n"
 		+ "Choose seed: 1 to 8   Pause / free the mouse: Esc")

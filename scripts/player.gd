@@ -14,6 +14,7 @@ const REACH := 2.4            # How close you need to be to a soil patch.
 var actor_id: int = Game.PLAYER_ID
 var frozen := false           ## True during cutscenes and menus.
 var selected_seed := "moss"
+var belt_start: Dictionary = {}   ## The end a half-laid vine belt starts from, or empty.
 var prompt_text := ""         ## What the E key would do right now (shown by the HUD).
 var prompt_usable := false
 
@@ -146,6 +147,8 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("beetle_job"):
 			if at_pot:
 				Game.request_pot_stir(actor_id)
+			elif _at_hopper() and Game.has_upgrade("cooking_pot"):
+				Game.request_toggle_chute_target(actor_id)
 			elif main.beetles.listening >= 0:
 				Game.request_set_beetle_job(actor_id, main.beetles.listening)
 			elif Game.upgrade_count("beetle") > 0:
@@ -154,6 +157,12 @@ func _process(delta: float) -> void:
 	_action = _find_action()
 	prompt_text = _action.get("text", "")
 	prompt_usable = _action.get("type", "none") != "none"
+	if Game.upgrade_count("vine_belt") > 0:
+		if Input.is_action_just_pressed("belt"):
+			_press_belt()
+		var hint := _belt_hint()
+		if hint != "":
+			prompt_text = hint if prompt_text == "" else prompt_text + "\n" + hint
 
 	_repeat_timer -= delta
 	var kind: String = _action.get("type", "none")
@@ -222,11 +231,14 @@ func _find_action() -> Dictionary:
 		return {"type": "none", "text": "An empty chest. Press Q to pick it up."}
 
 	# The top of the vine chute?
-	if Game.has_upgrade("vine_chute") and main.chute \
-			and here.distance_to(main.chute.hopper_position()) < Balance.CHUTE_REACH:
+	if _at_hopper():
+		var where := "the cooking pot" if Game.chute_to_pot else "the mouth"
+		var switch := ""
+		if Game.has_upgrade("cooking_pot"):
+			switch = "\n[R] send it to %s instead" % ("the mouth" if Game.chute_to_pot else "the cooking pot")
 		if carried_count() > 0:
-			return {"type": "chute", "text": "Drop %d down the vine chute" % carried_count()}
-		return {"type": "none", "text": "The vine chute. Food dropped in here rolls down to the mouth."}
+			return {"type": "chute", "text": "Drop %d down the vine chute to %s" % [carried_count(), where] + switch}
+		return {"type": "none", "text": "The vine chute. Food dropped in here rolls down to %s." % where + switch}
 
 	# A seed bird's perch?
 	if main.birds:
@@ -256,6 +268,73 @@ func _find_action() -> Dictionary:
 	if here.distance_to(main.stall_position()) < 5.0:
 		return {"type": "shop", "text": "Trade with the tinyfolk"}
 	return {}
+
+
+func _at_hopper() -> bool:
+	return Game.has_upgrade("vine_chute") and main.chute != null \
+		and global_position.distance_to(main.chute.hopper_position()) < Balance.CHUTE_REACH
+
+
+## The thing a vine belt could be tied to here: a chest, the pot, the chute or the mouth.
+func _belt_end_here() -> Dictionary:
+	var chest := _nearest_chest()
+	if chest >= 0:
+		return {"kind": "chest", "index": chest}
+	if _at_pot():
+		return {"kind": "pot", "index": 0}
+	if _at_hopper():
+		return {"kind": "chute", "index": 0}
+	if global_position.distance_to(giant.feed_spot()) < giant.feed_radius():
+		return {"kind": "mouth", "index": 0}
+	return {}
+
+
+## The V key: start a belt, finish it, or roll one back up.
+func _press_belt() -> void:
+	var here := _belt_end_here()
+	if belt_start.get("kind", "") == "chest" and belt_start["index"] >= Game.chests.size():
+		belt_start = {}
+	if not belt_start.is_empty():
+		if here.is_empty():
+			Game.toast.emit("Walk up to the cooking pot, the mouth, a chest or the chute, then press V.")
+		elif Game.same_end(here, belt_start):
+			belt_start = {}
+			Game.toast.emit("Belt put away.")
+		elif Game.request_add_belt(actor_id, belt_start, here):
+			belt_start = {}
+		return
+	if here.is_empty():
+		Game.toast.emit("A vine belt starts at a chest or the cooking pot. Stand by one and press V.")
+		return
+	var existing := Game.belt_from(here)
+	if existing >= 0:
+		Game.request_remove_belt(actor_id, existing)
+	elif not here["kind"] in ["chest", "pot"]:
+		Game.toast.emit("A vine belt starts at a chest or the cooking pot, and can end here.")
+	elif Game.belts_in_pocket() <= 0:
+		Game.toast.emit("You have no vine belts left. The stall sells them.")
+	else:
+		belt_start = here
+		Sfx.play("click")
+		Game.toast.emit("Belt started at %s. Walk to where it should go and press V." % Game.end_name(here))
+
+
+## A line for the prompt about what V would do here.
+func _belt_hint() -> String:
+	var here := _belt_end_here()
+	if not belt_start.is_empty():
+		if here.is_empty():
+			return "Laying a vine belt from %s: walk to where it should go" % Game.end_name(belt_start)
+		if Game.same_end(here, belt_start):
+			return "[V] put the belt away"
+		return "[V] end the belt here"
+	if here.is_empty():
+		return ""
+	if Game.belt_from(here) >= 0:
+		return "[V] roll up the belt that starts here"
+	if here["kind"] in ["chest", "pot"] and Game.belts_in_pocket() > 0:
+		return "[V] start a vine belt here (%d left)" % Game.belts_in_pocket()
+	return ""
 
 
 func _at_pot() -> bool:
