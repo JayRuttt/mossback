@@ -43,6 +43,7 @@ var craving_streak: int = 0         ## Cravings met in a row.
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
+var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
 var beetle_jobs: Array = []         ## One job id per beetle (see Balance.BEETLE_JOBS). Missing means "pick".
@@ -707,6 +708,7 @@ func _new_game_data() -> void:
 func save_game() -> void:
 	var data := {
 		"version": 1,
+		"saved_at": Time.get_unix_time_from_system(),
 		"coins": coins,
 		"growth": growth,
 		"stage": stage,
@@ -782,6 +784,88 @@ func load_game() -> void:
 	for plant_id in data.get("carried", []):
 		if Balance.PLANTS.has(plant_id):
 			bag.append(str(plant_id))
+	if data.has("saved_at"):
+		apply_away_time(Time.get_unix_time_from_system() - float(data["saved_at"]))
+
+
+## Catches the game up on time spent closed: plants grow, and Picker beetles keep
+## feeding the giant at a share of their usual pace. The giant never grows a whole
+## stage while you are away. It waits so you can watch.
+func apply_away_time(seconds: float) -> void:
+	away_report = ""
+	if seconds < Balance.AWAY_MIN_SECONDS:
+		return
+	var counted := minf(seconds, Balance.AWAY_MAX_SECONDS)
+
+	# 1. Plants that were growing carry on.
+	var ripened := 0
+	for i in unlocked_tiles():
+		var tile: Dictionary = tiles[i]
+		if tile["plant"] == "" or tile["progress"] >= 1.0:
+			continue
+		tile["progress"] = minf(1.0, tile["progress"] + counted / _away_grow_time(i, tile["plant"]))
+		if tile["progress"] >= 1.0:
+			ripened += 1
+
+	# 2. Picker beetles keep picking, replanting and delivering from the back.
+	var pickers := 0
+	for index in upgrade_count("beetle"):
+		if beetle_job(index) == "pick":
+			pickers += 1
+	var fed_growth := 0.0
+	var fed_items := 0.0
+	if pickers > 0:
+		var made_per_second := 0.0     # items the back garden makes
+		var growth_per_second := 0.0   # what those items are worth
+		var per_pick := 2.0 if has_upgrade("trowel") else 1.0
+		for i in unlocked_tile_count():
+			var plant_id: String = tiles[i]["plant"]
+			if plant_id == "":
+				continue
+			var rate := per_pick / _away_grow_time(i, plant_id)
+			made_per_second += rate
+			growth_per_second += rate * float(Balance.PLANTS[plant_id]["growth"])
+		var trip := Balance.AWAY_TRIP_CHUTE if has_upgrade("vine_chute") else Balance.AWAY_TRIP_WALK
+		var carried_per_second := pickers * capacity(FIRST_BEETLE_ID) / trip
+		if made_per_second > 0.0:
+			var share := minf(1.0, carried_per_second / made_per_second) * Balance.AWAY_HELPER_SHARE
+			fed_items = made_per_second * share * counted
+			fed_growth = growth_per_second * share * counted
+
+	var waiting := false
+	if fed_growth > 0.0:
+		if not is_final_stage():
+			var room := maxf(0.0, stage_goal() - 1.0 - growth)
+			if fed_growth > room:
+				fed_growth = room
+				waiting = true
+		growth += fed_growth
+		stats["fed"] += int(fed_items)
+
+	var minutes := int(counted / 60.0)
+	var lines: Array = ["Welcome back! You were away for %s." % (
+		"%d minutes" % minutes if minutes < 120 else "2 hours or more")]
+	if ripened > 0:
+		lines.append("%d %s finished growing." % [ripened, "plant" if ripened == 1 else "plants"])
+	if fed_growth >= 1.0:
+		lines.append("Your beetles fed the giant %d growth." % int(fed_growth))
+	if waiting:
+		lines.append("It is nearly ready to grow, and waited so you could watch.")
+	if lines.size() > 1:
+		away_report = "\n".join(lines)
+
+
+## Seconds a plant takes to grow on this patch with nobody about (mood is ignored).
+func _away_grow_time(tile_index: int, plant_id: String) -> float:
+	var time: float = float(Balance.PLANTS[plant_id]["grow_time"])
+	if has_upgrade("sprinkler") or is_beard_tile(tile_index):
+		time /= Balance.WATER_SPEED
+	if is_beard_tile(tile_index):
+		if plant_id == "moss":
+			time /= Balance.BEARD_MOSS_SPEED
+	elif tile_index >= Balance.HEART_PLAINS_START:
+		time /= Balance.HEART_PLAINS_SPEED
+	return time
 
 
 ## Wipes the save and starts again from bare rock.

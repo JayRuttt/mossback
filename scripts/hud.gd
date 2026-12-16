@@ -205,12 +205,17 @@ func show_stage_banner() -> void:
 	var extra := "More of its back is open for planting. The stall has new stock."
 	if Game.is_final_stage():
 		extra = "The first stir! The Heart Plains are open.\nThat is the end of this prototype. Thank you for playing!"
-	_banner.text = "The giant grew!  It is now: %s\n%s" % [Balance.STAGE_NAMES[Game.stage], extra]
+	show_banner("The giant grew!  It is now: %s\n%s" % [Balance.STAGE_NAMES[Game.stage], extra], 4.2)
+
+
+## Big words across the top of the screen for a few seconds.
+func show_banner(text: String, seconds: float) -> void:
+	_banner.text = text
 	_banner.modulate.a = 0.0
 	_banner.visible = true
 	var tween := _banner.create_tween()
 	tween.tween_property(_banner, "modulate:a", 1.0, 0.5)
-	tween.tween_interval(4.2)
+	tween.tween_interval(seconds)
 	tween.tween_property(_banner, "modulate:a", 0.0, 0.8)
 	tween.tween_callback(func(): _banner.visible = false)
 
@@ -296,6 +301,10 @@ func _start_game() -> void:
 	player.frozen = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Sfx.play("click")
+	# Tell the player what happened while the game was closed.
+	if Game.away_report != "":
+		show_banner(Game.away_report, 7.0)
+		Game.away_report = ""
 
 
 # ----------------------------------------------------------- building the UI --

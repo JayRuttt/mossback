@@ -223,3 +223,13 @@ const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its cro
 # --------------------------------------------------------------- vine chute --
 const CHUTE_TIME := 7.0     # seconds food takes to roll from the back to the mouth
 const CHUTE_REACH := 3.0    # how close you stand to the top to drop food in
+
+
+# ------------------------------------------------------------ away progress --
+## What happens while the game is closed. Plants keep growing. If you have Picker
+## beetles, they keep feeding the giant too, at a share of their normal pace.
+const AWAY_MIN_SECONDS := 60.0      # shorter breaks than this change nothing
+const AWAY_MAX_SECONDS := 7200.0    # at most two hours of away time counts
+const AWAY_HELPER_SHARE := 0.5      # beetles work at half speed with nobody watching
+const AWAY_TRIP_WALK := 55.0        # seconds for a beetle's round trip to the mouth on foot
+const AWAY_TRIP_CHUTE := 20.0       # the same with the vine chute
