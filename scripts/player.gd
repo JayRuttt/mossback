@@ -136,6 +136,15 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("place"):
 		_place_or_pick_up_chest()
 
+	# Beetles: the nearest one listens for orders, and R gives it its next job.
+	if main.beetles:
+		main.beetles.listening = main.beetles.nearest(global_position, Balance.BEETLE_TALK_REACH)
+		if Input.is_action_just_pressed("beetle_job"):
+			if main.beetles.listening >= 0:
+				Game.request_set_beetle_job(actor_id, main.beetles.listening)
+			elif Game.upgrade_count("beetle") > 0:
+				Game.toast.emit("Walk up to a beetle first, then press R to change its job.")
+
 	_action = _find_action()
 	prompt_text = _action.get("text", "")
 	prompt_usable = _action.get("type", "none") != "none"

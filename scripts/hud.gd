@@ -545,5 +545,5 @@ func _controls_text() -> String:
 	return ("Move: W A S D          Look: mouse          Zoom: mouse wheel\n"
 		+ "Run: hold Shift        Jump: Space\n"
 		+ "Do things: E or left click  (hold to keep planting or picking as you walk)\n"
-		+ "Place or pick up a chest: Q\n"
+		+ "Place or pick up a chest: Q     Change a beetle's job: R\n"
 		+ "Choose seed: 1 2 3 4   Pause / free the mouse: Esc")
