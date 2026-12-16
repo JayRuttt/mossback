@@ -831,28 +831,32 @@ func _build_menu() -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	box.add_child(grid)
 	_add_slider(grid, "Volume", 0.0, 1.0, Settings.volume, func(value: float): Settings.volume = value)
+	_add_slider(grid, "Music", 0.0, 1.0, Settings.music_volume, func(value: float): Settings.music_volume = value)
+	_add_slider(grid, "Birds and weather", 0.0, 1.0, Settings.background_volume, func(value: float): Settings.background_volume = value)
 	_add_slider(grid, "Snoring", 0.0, 1.0, Settings.snore_volume, func(value: float): Settings.snore_volume = value)
 	_add_slider(grid, "Mouse speed", 0.3, 3.0, Settings.mouse_speed, func(value: float): Settings.mouse_speed = value)
 	_add_tick(grid, "Flip mouse up and down", Settings.invert_y, func(on: bool): Settings.invert_y = on)
 	_add_tick(grid, "Fullscreen", Settings.fullscreen, func(on: bool): Settings.fullscreen = on)
 	box.add_child(HSeparator.new())
+	# The three buttons sit side by side, so the menu fits on a small screen.
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	box.add_child(buttons)
 	var resume := Button.new()
 	resume.text = "Keep gardening"
-	resume.custom_minimum_size = Vector2(280.0, 44.0)
 	resume.pressed.connect(_close_menu)
-	box.add_child(resume)
 	var restart := Button.new()
 	restart.text = "Start over (erases your save)"
-	restart.custom_minimum_size = Vector2(280.0, 44.0)
 	restart.pressed.connect(func(): Game.reset_game())
-	box.add_child(restart)
 	var quit := Button.new()
 	quit.text = "Save and quit"
-	quit.custom_minimum_size = Vector2(280.0, 44.0)
 	quit.pressed.connect(func():
 		Game.save_game()
 		get_tree().quit())
-	box.add_child(quit)
+	for button: Button in [resume, restart, quit]:
+		button.custom_minimum_size = Vector2(0.0, 44.0)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(button)
 
 
 ## One row of the settings: a name and a slider. `setter` stores the new value.
