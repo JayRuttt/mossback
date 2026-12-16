@@ -6,6 +6,7 @@ const GIANT_SCRIPT := preload("res://scripts/giant.gd")
 const GARDEN_SCRIPT := preload("res://scripts/garden.gd")
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 const BEETLES_SCRIPT := preload("res://scripts/beetles.gd")
+const BIRDS_SCRIPT := preload("res://scripts/birds.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -13,6 +14,7 @@ var giant: Node3D
 var garden: Node3D
 var player: CharacterBody3D
 var beetles: Node3D
+var birds: Node3D
 var hud: CanvasLayer
 
 var _stall: Node3D
@@ -61,6 +63,12 @@ func _ready() -> void:
 	beetles.giant = giant
 	beetles.garden = garden
 	add_child(beetles)
+
+	birds = BIRDS_SCRIPT.new()
+	birds.name = "Birds"
+	birds.giant = giant
+	birds.garden = garden
+	add_child(birds)
 
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0

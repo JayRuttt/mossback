@@ -25,6 +25,7 @@ signal game_reset
 const SAVE_PATH := "user://mossback_save.json"
 const PLAYER_ID := 1
 const FIRST_BEETLE_ID := 100
+const FIRST_BIRD_ID := 200
 const TOTAL_TILES := 38
 
 var coins: int = 0
@@ -41,6 +42,7 @@ var craving_streak: int = 0         ## Cravings met in a row.
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
+var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
 var beetle_jobs: Array = []         ## One job id per beetle (see Balance.BEETLE_JOBS). Missing means "pick".
 var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
 
@@ -170,6 +172,31 @@ func chest_position(index: int, giant_size: float) -> Vector3:
 	var chest: Dictionary = chests[index]
 	return Vector3(chest["x"], chest["y"], chest["z"]) * giant_size
 
+## Which region a soil patch belongs to (see Balance.REGIONS).
+func tile_region(index: int) -> String:
+	return "beard" if is_beard_tile(index) else "back"
+
+
+func is_region_open(region: String) -> bool:
+	return region != "beard" or has_upgrade("beard_comb")
+
+
+## The crop the seed bird sows in a region, or "" if it is resting.
+func bird_crop(region: String) -> String:
+	var crop: String = bird_crops.get(region, "")
+	return crop if Balance.PLANTS.has(crop) and is_seed_unlocked(crop) else ""
+
+
+## The crops a seed bird could sow in a region: seeds you own that grow there.
+func bird_choices(region: String) -> Array:
+	var choices: Array = [""]
+	for plant_id in Balance.PLANT_ORDER:
+		var home: String = Balance.PLANTS[plant_id].get("region", "")
+		if is_seed_unlocked(plant_id) and (home == "" or home == region):
+			choices.append(plant_id)
+	return choices
+
+
 ## The job of the beetle with this number (0 is the first beetle you bought).
 func beetle_job(beetle_index: int) -> String:
 	if beetle_index < beetle_jobs.size() and Balance.BEETLE_JOBS.has(beetle_jobs[beetle_index]):
@@ -192,6 +219,8 @@ func inventory(actor_id: int) -> Array:
 	return inventories[actor_id]
 
 func capacity(actor_id: int) -> int:
+	if actor_id >= FIRST_BIRD_ID:
+		return 0   # birds carry seeds, not food
 	if actor_id >= FIRST_BEETLE_ID:
 		return Balance.CARRY_BEETLE + Balance.BEETLE_CARRY_PER_PACK * upgrade_count("beetle_packs")
 	if has_upgrade("tower_pack"):
@@ -286,6 +315,27 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 	if actor_id == PLAYER_ID:
 		Sfx.play("harvest")
 	tile_changed.emit(tile_index)
+	changed.emit()
+	return true
+
+
+## Tells a region's seed bird what to sow. Pass "next" to move on to the next choice.
+func request_set_bird_crop(actor_id: int, region: String, plant_id: String = "next") -> bool:
+	if not has_upgrade("seed_bird") or not Balance.REGIONS.has(region):
+		return false
+	var choices := bird_choices(region)
+	if plant_id == "next":
+		plant_id = choices[(choices.find(bird_crop(region)) + 1) % choices.size()]
+	if not choices.has(plant_id):
+		return false
+	bird_crops[region] = plant_id
+	if actor_id == PLAYER_ID:
+		var place: String = Balance.REGIONS[region]["name"]
+		if plant_id == "":
+			toast.emit("The %s seed bird is resting." % place)
+		else:
+			toast.emit("The %s seed bird now sows %s on every empty patch." % [place, Balance.PLANTS[plant_id]["name"]])
+		Sfx.play("click")
 	changed.emit()
 	return true
 
@@ -604,6 +654,7 @@ func _new_game_data() -> void:
 	contentment = Balance.MOOD_START
 	recent_foods = {}
 	beetle_jobs = []
+	bird_crops = {}
 	chests = []
 	_rumble_ready = true
 	_next_craving_in = 90.0
@@ -628,6 +679,7 @@ func save_game() -> void:
 		"recent_foods": recent_foods,
 		"chests": chests,
 		"beetle_jobs": beetle_jobs,
+		"bird_crops": bird_crops,
 		"craving_streak": craving_streak,
 		"carried": inventory(PLAYER_ID),
 	}
@@ -671,6 +723,9 @@ func load_game() -> void:
 			"fertility": float(saved.get("fertility", 0.0)),
 			"loose": 0.0,
 		}
+	for region in data.get("bird_crops", {}):
+		if Balance.REGIONS.has(region):
+			bird_crops[region] = str(data["bird_crops"][region])
 	for job in data.get("beetle_jobs", []):
 		beetle_jobs.append(str(job) if Balance.BEETLE_JOBS.has(str(job)) else "pick")
 	craving_streak = clampi(int(data.get("craving_streak", 0)), 0, Balance.CRAVING_STREAK_CAP)
