@@ -10,10 +10,15 @@ required. We credit the makers anyway, because they deserve it.
 | --- | --- | --- | --- | --- |
 | The gardener, the trader, the cooks and the villagers | KayKit Adventurers Character Pack 1.0 | Kay Lousberg, www.kaylousberg.com | CC0 | `assets/characters/` |
 | All 20 plants and the food you carry | Ultimate Crops Pack, plus the lily pad from the Ultimate Nature Pack | Quaternius, quaternius.com | CC0 | `assets/crops/` |
+| Trees, bushes, rocks, logs, wildflowers and grass | Ultimate Nature Pack | Quaternius, quaternius.com | CC0 | `assets/nature/` |
+| The market stall, the village buildings, the well, barrels, sacks and clouds | KayKit Medieval Hexagon Pack 1.0 | Kay Lousberg, www.kaylousberg.com | CC0 | `assets/village/` |
+| The cooking pot, the kitchens' pots, jars, table and crates, the chest and the dish bowls | KayKit Restaurant Bits 1.0 | Kay Lousberg, www.kaylousberg.com | CC0 | `assets/kitchen/` |
 
 The packs were downloaded from the makers' public GitHub pages:
 
 - https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+- https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0
+- https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0
 - The Quaternius models were copied from https://github.com/trebeljahr/quaternius-showcase,
   which collects his packs as `.glb` files. His own site is https://quaternius.com.
 

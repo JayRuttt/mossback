@@ -2,8 +2,6 @@ extends Node3D
 ## Draws the storage chests. Like the garden, this script only shows what is in
 ## the game data (Game.chests). It checks every frame and makes the picture match.
 
-const WOOD := Color(0.6, 0.42, 0.26)
-const BAND := Color(0.9, 0.72, 0.3)
 
 var giant: Node3D
 
@@ -24,7 +22,7 @@ func _process(_delta: float) -> void:
 		var items: Array = chest["items"]
 		# The lid lifts a little the fuller the chest is.
 		var fullness := float(items.size()) / Game.chest_capacity()
-		model["lid"].rotation_degrees.x = -50.0 * fullness
+		model["lid"].rotation_degrees.x = 50.0 * fullness
 		model["label"].text = _contents_text(items)
 
 
@@ -42,13 +40,11 @@ func _contents_text(items: Array) -> String:
 func _make_chest() -> Dictionary:
 	var root := Node3D.new()
 	add_child(root)
-	Build.box(root, Vector3(1.3, 0.7, 0.9), WOOD, Vector3(0.0, 0.35, 0.0))
-	Build.box(root, Vector3(1.34, 0.12, 0.94), BAND, Vector3(0.0, 0.4, 0.0))
-	# The lid hinges at the back edge.
+	# A wooden crate. Its lid hinges at the back edge.
+	Models.place(root, "kitchen/crate.gltf", Vector3.ZERO, 0.65)
 	var lid := Node3D.new()
-	lid.position = Vector3(0.0, 0.7, 0.45)
+	lid.position = Vector3(0.0, 0.52, 0.65)
 	root.add_child(lid)
-	Build.box(lid, Vector3(1.36, 0.22, 0.96), WOOD.darkened(0.12), Vector3(0.0, 0.11, -0.45))
-	Build.box(lid, Vector3(0.2, 0.2, 0.06), BAND, Vector3(0.0, 0.05, -0.93))
+	Models.place(lid, "kitchen/crate_lid.gltf", Vector3(0.0, 0.0, -0.65), 0.65)
 	var label := Build.label(root, "", Vector3(0.0, 1.9, 0.0), 40, Color(1.0, 0.95, 0.8))
 	return {"root": root, "lid": lid, "label": label}

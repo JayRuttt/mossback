@@ -20,7 +20,6 @@ const LILY_PAD := Color(0.35, 0.65, 0.4)
 const BEAN := Color(0.55, 0.38, 0.26)
 const MINT := Color(0.65, 0.92, 0.85)
 const COCOA := Color(0.42, 0.27, 0.2)
-const BOWL := Color(0.62, 0.45, 0.3)
 const GOLD_ROOT := Color(0.98, 0.8, 0.25)
 const RAIN_PETAL := Color(0.55, 0.6, 0.98)
 const GOURD := Color(0.98, 0.6, 0.75)
@@ -276,9 +275,9 @@ static func make_item(plant_id: String) -> Node3D:
 	if Balance.DISHES.has(plant_id):
 		# Every dish is a little wooden bowl, filled with the dish's own colour.
 		var food: Color = Balance.DISHES[plant_id]["color"]
-		Build.cylinder(root, 0.3, 0.16, 0.2, BOWL, Vector3.ZERO)
-		Build.sphere(root, 0.26, food, Vector3(0.0, 0.1, 0.0), Vector3(1.0, 0.45, 1.0), 0.25, 10)
-		Build.sphere(root, 0.08, food.lightened(0.4), Vector3(0.08, 0.2, 0.04), Vector3.ONE, 0.3, 6)
+		Models.place(root, "kitchen/bowl.gltf", Vector3(0.0, -0.1, 0.0), 0.62)
+		Build.sphere(root, 0.24, food, Vector3(0.0, 0.03, 0.0), Vector3(1.0, 0.45, 1.0), 0.25, 10)
+		Build.sphere(root, 0.08, food.lightened(0.4), Vector3(0.08, 0.12, 0.04), Vector3.ONE, 0.3, 6)
 		return root
 	var look: Dictionary = LOOKS.get(plant_id, LOOKS["moss"])
 	var file: String = look["item"]
