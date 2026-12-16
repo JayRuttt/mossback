@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 		prompt_text = ""
 		return
 
-	for i in Balance.PLANT_ORDER.size():
+	for i in Balance.SEED_KEYS.size():
 		var plant_id: String = Balance.PLANT_ORDER[i]
 		if Input.is_action_just_pressed("seed_%d" % (i + 1)):
 			if Game.is_seed_unlocked(plant_id):

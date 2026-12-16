@@ -74,10 +74,31 @@ const PLANTS := {
 		"unlock": "sugarreed_seeds", "word": "sugar",
 		"likes": ["damp"], "thirsty": true,
 	},
+	# ---- The Belly Wetland's own two plants. They only grow there.
+	"boglily": {
+		"name": "Bog Lily", "grow_time": 80.0, "growth": 60.0, "sell": 55,
+		"unlock": "boglily_seeds", "word": "lilies", "region": "belly",
+	},
+	"mudbean": {
+		"name": "Mud Bean", "grow_time": 70.0, "growth": 8.0, "sell": 8,
+		"unlock": "mudbean_seeds", "word": "beans", "region": "belly", "regrow": 0.5,
+	},
+	# ---- Two more kitchen ingredients, for the richest dishes.
+	"frostmint": {
+		"name": "Frost Mint", "grow_time": 55.0, "growth": 4.0, "sell": 4,
+		"unlock": "frostmint_seeds", "word": "something cool",
+		"likes": ["shady"], "hates": ["sunny"],
+	},
+	"cocoaburr": {
+		"name": "Cocoa Burr", "grow_time": 90.0, "growth": 5.0, "sell": 5,
+		"unlock": "cocoaburr_seeds", "word": "chocolate",
+		"likes": ["warm"], "hates": ["damp"],
+	},
 }
 const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry", "sunmelon", "dewcup", "pipberry", "humclover",
-	"pepperpod", "doughroot", "fizzcap", "sugarreed"]
+	"pepperpod", "doughroot", "fizzcap", "sugarreed", "boglily", "mudbean", "frostmint", "cocoaburr"]
 ## The key that picks each seed, in the same order. Z and X also step through them.
+## Seeds after the twelfth have no key of their own: step to them with Z and X.
 const SEED_KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
 
 ## Dishes from the cooking pot. "needs" is the two or three different plants that go
@@ -141,6 +162,35 @@ const DISHES := {
 		"name": "Melon Fizz Float", "needs": ["sunmelon", "fizzcap", "sugarreed"], "growth": 360.0, "sell": 320,
 		"word": "a float", "color": Color(1.0, 0.75, 0.6),           # raw: 81
 	},
+	# ---- Dishes made with the wetland plants and the last two ingredients.
+	"bean_stew": {
+		"name": "Bean Stew", "needs": ["mudbean", "pepperpod"], "growth": 190.0, "sell": 170,
+		"word": "beans", "color": Color(0.6, 0.35, 0.25),            # raw: 11
+	},
+	"lily_salad": {
+		"name": "Lily Salad", "needs": ["boglily", "dewcup"], "growth": 260.0, "sell": 235,
+		"word": "salad", "color": Color(0.95, 0.7, 0.85),            # raw: 72
+	},
+	"mint_tea": {
+		"name": "Mint Tea", "needs": ["frostmint", "sugarreed"], "growth": 150.0, "sell": 135,
+		"word": "mint tea", "color": Color(0.6, 0.9, 0.8),           # raw: 7
+	},
+	"hot_cocoa": {
+		"name": "Hot Cocoa", "needs": ["cocoaburr", "sugarreed", "honeybell"], "growth": 320.0, "sell": 290,
+		"word": "cocoa", "color": Color(0.5, 0.32, 0.22),            # raw: 28
+	},
+	"chocolate_cake": {
+		"name": "Chocolate Cake", "needs": ["cocoaburr", "doughroot", "pipberry"], "growth": 300.0, "sell": 270,
+		"word": "chocolate cake", "color": Color(0.42, 0.26, 0.2),   # raw: 13
+	},
+	"mint_choc_melon": {
+		"name": "Mint Choc Melon", "needs": ["frostmint", "cocoaburr", "sunmelon"], "growth": 520.0, "sell": 470,
+		"word": "something cold and sweet", "color": Color(0.7, 0.85, 0.6),   # raw: 84
+	},
+	"midnight_feast": {
+		"name": "Midnight Feast", "needs": ["chocolate_cake", "hot_cocoa", "mint_tea"], "growth": 2100.0, "sell": 1900,
+		"word": "a midnight feast", "color": Color(0.35, 0.3, 0.55),   # dishes inside: 770
+	},
 	# The pickler's jar. It is not a recipe: it is made in the pickler's barrel from
 	# three of any one plant, and the giant accepts it in place of whatever it craves.
 	"pickle_jar": {
@@ -165,9 +215,10 @@ const DISHES := {
 		"word": "a banquet", "color": Color(1.0, 0.85, 0.4),       # dishes inside: 690
 	},
 }
-const FEAST_ORDER := ["picnic_basket", "tea_party", "harvest_supper", "giant_banquet"]
+const FEAST_ORDER := ["picnic_basket", "tea_party", "harvest_supper", "giant_banquet", "midnight_feast"]
 const DISH_ORDER := ["glowmoss_soup", "honey_moss_cake", "forest_stew", "beard_jam", "pip_pie", "dew_tea", "melon_feast",
-	"pepper_soup", "honey_bread", "fizzy_dew", "berry_candy", "giant_pizza", "pip_tart", "melon_float"]
+	"pepper_soup", "honey_bread", "fizzy_dew", "berry_candy", "giant_pizza", "pip_tart", "melon_float",
+	"mint_tea", "bean_stew", "lily_salad", "chocolate_cake", "hot_cocoa", "mint_choc_melon"]
 ## The pot holds this many raw plants, of at most this many different kinds.
 const POT_CAPACITY := 24
 const POT_KINDS := 3
@@ -350,6 +401,22 @@ const UPGRADES := {
 		"name": "Sugar Reed Seeds", "cost": 450, "min_stage": 2, "needs": "cooking_pot",
 		"desc": "A kitchen crop (press =). Sweetens candy, tarts and floats. Only grows in wet soil, and likes it damp.",
 	},
+	"frostmint_seeds": {
+		"name": "Frost Mint Seeds", "cost": 600, "min_stage": 3, "needs": "cooking_pot",
+		"desc": "A kitchen crop (step to it with Z or X). Cool leaves for teas and sweets. Likes shade, hates sun.",
+	},
+	"cocoaburr_seeds": {
+		"name": "Cocoa Burr Seeds", "cost": 900, "min_stage": 3, "needs": "cooking_pot",
+		"desc": "A kitchen crop (step to it with Z or X). Slow, prickly, and the start of everything chocolate. Likes warmth, hates damp.",
+	},
+	"mudbean_seeds": {
+		"name": "Mud Bean Seeds", "cost": 700, "min_stage": 4,
+		"desc": "Only grows in the Belly Wetland (step to it with Z or X). A bean bush that crops again and again, for stews.",
+	},
+	"boglily_seeds": {
+		"name": "Bog Lily Bulbs", "cost": 800, "min_stage": 4,
+		"desc": "Only grows in the Belly Wetland (step to it with Z or X). A big flower the giant loves raw, and better in a salad.",
+	},
 	"cook": {
 		"name": "Tinyfolk Cook", "cost": 500, "min_stage": 2, "needs": "cooking_pot",
 		"desc": "A cook moves in beside the pot. Choose a dish you have found in the recipe book (B) and the cook makes it for as long as the plants arrive.",
@@ -446,6 +513,7 @@ const UPGRADE_ORDER := [
 	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook", "baker", "stewmaker", "pickler", "feast_table",
 	"snail", "moth",
 	"pepperpod_seeds", "doughroot_seeds", "fizzcap_spores", "sugarreed_seeds",
+	"frostmint_seeds", "cocoaburr_seeds", "mudbean_seeds", "boglily_seeds",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 	"big_chests", "long_belts", "market_day",
@@ -535,12 +603,13 @@ const MOTH_CARRY := 3
 const KITCHENS := {
 	"baker": {
 		"name": "the baker", "title": "Baker's Oven", "upgrade": "baker", "spot": Vector3(24.0, 0.0, -49.0),
-		"dishes": ["honey_moss_cake", "pip_pie", "honey_bread", "giant_pizza", "pip_tart"],
+		"dishes": ["honey_moss_cake", "pip_pie", "honey_bread", "giant_pizza", "pip_tart", "chocolate_cake"],
 		"batch": 4, "time": 1.0, "extra": 1,
 	},
 	"stewmaker": {
 		"name": "the stew-maker", "title": "Stew-maker's Cauldron", "upgrade": "stewmaker", "spot": Vector3(18.0, 0.0, -58.5),
-		"dishes": ["glowmoss_soup", "forest_stew", "dew_tea", "pepper_soup", "fizzy_dew", "melon_feast", "melon_float"],
+		"dishes": ["glowmoss_soup", "forest_stew", "dew_tea", "pepper_soup", "fizzy_dew", "melon_feast", "melon_float",
+			"mint_tea", "bean_stew", "hot_cocoa"],
 		"batch": 8, "time": 0.75, "extra": 0,
 	},
 	"pickler": {

@@ -28,7 +28,7 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | Space | Jump |
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
 | 1 to 9, 0, - and = | Choose which seed to plant |
-| Z and X | Step to the previous or next seed you own |
+| Z and X | Step to the previous or next seed you own (the only way to reach seeds after the twelfth) |
 | Q | Put down a storage chest, or pick up an empty one. At the cooking pot: take raw plants back out |
 | B or Tab | Open the recipe book (once you own the cooking pot) |
 | V | Lay a vine belt: press it at a chest or the cooking pot, then where the belt should go. V at the start of a belt rolls it back up |
@@ -101,6 +101,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   the ground nearby or feed the giant. Press R next to one to move it.
 - Lantern Moths fly finished dishes from the cooking pot and the village kitchens
   to the mouth, unless a vine belt already carries them.
+- The Belly Wetland has two plants of its own, Bog Lily and Mud Bean, and there
+  are two more kitchen crops, Frost Mint and Cocoa Burr. That makes 16 plants, 20
+  dishes and 5 feasts.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

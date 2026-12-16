@@ -153,6 +153,8 @@ func why_not_plant(tile_index: int, plant_id: String) -> String:
 	var region: String = Balance.PLANTS[plant_id].get("region", "")
 	if region == "beard" and not is_beard_tile(tile_index):
 		return "%s only grows in the Beard Forest, by the chin." % Balance.PLANTS[plant_id]["name"]
+	if region == "belly" and not is_belly_tile(tile_index):
+		return "%s only grows in the Belly Wetland, beside the giant." % Balance.PLANTS[plant_id]["name"]
 	return ""
 
 func is_final_stage() -> bool:

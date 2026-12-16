@@ -134,16 +134,18 @@ func _process(delta: float) -> void:
 		if not Game.is_seed_unlocked(plant_id):
 			# Seeds 5 and up stay off the bar until you own them, to keep it short.
 			label.visible = i < 4
-			label.text = "%s  ???" % Balance.SEED_KEYS[i]
+			label.text = "%s  ???" % _seed_key(i)
 			label.modulate = Color(1.0, 1.0, 1.0, 0.4)
 		else:
-			label.text = "%s  %s" % [Balance.SEED_KEYS[i], Balance.PLANTS[plant_id]["name"]]
+			label.text = "%s  %s" % [_seed_key(i), Balance.PLANTS[plant_id]["name"]]
 			label.modulate = GOLD if player.selected_seed == plant_id else Color.WHITE
 	var shown := 0
 	for label in _seed_labels:
 		if label.visible:
 			shown += 1
 	_seed_grid.columns = shown if shown <= 7 else int(ceil(shown / 2.0))
+	for label in _seed_labels:
+		label.add_theme_font_size_override("font_size", 18 if shown <= 12 else 15)
 
 	_chest_hint.visible = Game.chests_in_pocket() > 0
 	_chest_hint.text = "Q  Place chest (%d)" % Game.chests_in_pocket()
@@ -179,6 +181,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Clicked back on the game: grab the mouse again for camera control.
 		if not _shop.visible and not _book.visible and not _menu.visible and not _start.visible:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The key shown beside a seed. Seeds past the twelfth are reached with Z and X.
+func _seed_key(index: int) -> String:
+	return Balance.SEED_KEYS[index] if index < Balance.SEED_KEYS.size() else "*"
 
 
 ## A little guide that always tells a new player what to try next.
