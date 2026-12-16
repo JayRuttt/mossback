@@ -20,6 +20,7 @@ signal belly_rumbled               ## The giant is getting grumpy.
 signal beetle_job_changed(beetle_index: int)
 signal sneezed(actor_id: int)      ## The giant sneezed and sent this actor flying to the garden.
 signal hiccuped(loosened: int)     ## The giant hiccuped and shook this many ripe plants loose.
+signal dish_cooked(dish_id: String, portions: int, is_new: bool)
 signal game_reset
 
 const SAVE_PATH := "user://mossback_save.json"
@@ -46,6 +47,11 @@ var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. 
 var away_report: String = ""         ## What happened while the game was closed, for the welcome-back message.
 var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
+var pot_items: Array = []            ## Raw plants waiting in the cooking pot.
+var pot_cooking: Dictionary = {}     ## What is bubbling: {"dish", "portions", "time_left"}, or empty.
+var pot_ready: Array = []            ## Finished dishes waiting in the pot to be taken.
+var known_dishes: Array = []         ## Dish ids the player has cooked at least once.
+var tried_mixes: Array = []          ## Mixes that turned out to be mush, like "glowcap+honeybell".
 var beetle_jobs: Array = []         ## One job id per beetle (see Balance.BEETLE_JOBS). Missing means "pick".
 var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
 
@@ -74,6 +80,7 @@ func _process(delta: float) -> void:
 	_tick_variety(delta)
 	_tick_hiccup(delta)
 	_tick_chute(delta)
+	_tick_pot(delta)
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
@@ -352,7 +359,7 @@ func is_craving_met() -> bool:
 func growth_value(items: Array) -> float:
 	var total := 0.0
 	for plant_id in items:
-		var value: float = Balance.PLANTS[plant_id]["growth"]
+		var value: float = Balance.item(plant_id)["growth"]
 		if plant_id == craving:
 			value *= craving_bonus()
 		total += value
@@ -361,7 +368,7 @@ func growth_value(items: Array) -> float:
 func sell_value(items: Array) -> int:
 	var total := 0
 	for plant_id in items:
-		total += int(Balance.PLANTS[plant_id]["sell"])
+		total += int(Balance.item(plant_id)["sell"])
 	return total
 
 
@@ -728,6 +735,181 @@ func _tick_mood(delta: float) -> void:
 
 
 ## Food in the vine chute rolls down, and is eaten when it reaches the bottom.
+# ------------------------------------------------------------- cooking pot --
+
+## The different plants in the pot, in the order they went in.
+func pot_kinds() -> Array:
+	var kinds: Array = []
+	for plant_id in pot_items:
+		if not kinds.has(plant_id):
+			kinds.append(plant_id)
+	return kinds
+
+
+## A name for a mix that does not depend on the order, like "glowcap+moss".
+func mix_key(kinds: Array) -> String:
+	var sorted := kinds.duplicate()
+	sorted.sort()
+	return "+".join(sorted)
+
+
+## The dish these plants make together, or "" if they only make mush.
+func recipe_for(kinds: Array) -> String:
+	var key := mix_key(kinds)
+	for dish_id in Balance.DISH_ORDER:
+		if mix_key(Balance.DISHES[dish_id]["needs"]) == key:
+			return dish_id
+	return ""
+
+
+## How many of the things this actor carries could go in the pot right now.
+func pot_room_for(actor_id: int) -> int:
+	if not pot_cooking.is_empty():
+		return 0
+	var kinds := pot_kinds()
+	var room: int = Balance.POT_CAPACITY - pot_items.size()
+	var fits := 0
+	for item_id in inventory(actor_id):
+		if fits >= room or Balance.is_dish(item_id):
+			continue
+		if not kinds.has(item_id):
+			if kinds.size() >= Balance.POT_KINDS:
+				continue
+			kinds.append(item_id)
+		fits += 1
+	return fits
+
+
+## Drops the actor's raw plants into the pot. Dishes stay in their hands, and so does
+## anything that would be a fourth kind of plant. Returns how many went in.
+func request_pot_add(actor_id: int) -> int:
+	if not has_upgrade("cooking_pot") or not pot_cooking.is_empty():
+		return 0
+	var bag := inventory(actor_id)
+	var kinds := pot_kinds()
+	var kept: Array = []
+	var added := 0
+	for item_id in bag.duplicate():
+		var fits: bool = not Balance.is_dish(item_id) and pot_items.size() < Balance.POT_CAPACITY \
+			and (kinds.has(item_id) or kinds.size() < Balance.POT_KINDS)
+		if fits:
+			if not kinds.has(item_id):
+				kinds.append(item_id)
+			pot_items.append(item_id)
+			added += 1
+		else:
+			kept.append(item_id)
+	bag.clear()
+	bag.append_array(kept)
+	if added > 0:
+		if actor_id == PLAYER_ID:
+			Sfx.play("water")
+		changed.emit()
+	elif actor_id == PLAYER_ID and not kept.is_empty():
+		toast.emit("The pot only takes %d different plants at a time." % Balance.POT_KINDS)
+	return added
+
+
+## How many portions a stir would make: one of each plant goes into each portion.
+func pot_portions() -> int:
+	var kinds := pot_kinds()
+	if kinds.size() < 2:
+		return 0
+	var portions := 9999
+	for plant_id in kinds:
+		portions = mini(portions, pot_items.count(plant_id))
+	return portions
+
+
+## Stirs the pot. A mix that is a recipe starts cooking. A mix that is not stays in
+## the pot unharmed, and the game remembers it was mush.
+func request_pot_stir(actor_id: int) -> bool:
+	if not has_upgrade("cooking_pot") or not pot_cooking.is_empty():
+		return false
+	var kinds := pot_kinds()
+	if kinds.size() < 2:
+		if actor_id == PLAYER_ID:
+			toast.emit("A dish needs two or three different plants in the pot.")
+		return false
+	var dish_id := recipe_for(kinds)
+	if dish_id == "":
+		var key := mix_key(kinds)
+		if not tried_mixes.has(key):
+			tried_mixes.append(key)
+		if actor_id == PLAYER_ID:
+			var names: Array = []
+			for plant_id in kinds:
+				names.append(Balance.item_name(plant_id))
+			toast.emit("%s just make mush. Nothing is lost: press Q to take them back out." % " and ".join(names))
+			Sfx.play("error")
+		changed.emit()
+		return false
+	var portions := pot_portions()
+	for plant_id in kinds:
+		for i in portions:
+			pot_items.erase(plant_id)
+	pot_cooking = {"dish": dish_id, "portions": portions,
+		"time_left": Balance.POT_TIME + Balance.POT_TIME_PER_PORTION * (portions - 1)}
+	if actor_id == PLAYER_ID:
+		Sfx.play("water")
+	changed.emit()
+	return true
+
+
+## Takes finished dishes out of the pot, as many as the actor can carry.
+func request_pot_take(actor_id: int) -> int:
+	var bag := inventory(actor_id)
+	var taken := 0
+	while not pot_ready.is_empty() and bag.size() < capacity(actor_id):
+		bag.append(pot_ready.pop_back())
+		taken += 1
+	if taken > 0:
+		if actor_id == PLAYER_ID:
+			Sfx.play("harvest")
+		changed.emit()
+	return taken
+
+
+## Takes raw plants back out of the pot (for a mix that did not work).
+func request_pot_tip(actor_id: int) -> int:
+	if not pot_cooking.is_empty():
+		return 0
+	var bag := inventory(actor_id)
+	var taken := 0
+	while not pot_items.is_empty() and bag.size() < capacity(actor_id):
+		bag.append(pot_items.pop_back())
+		taken += 1
+	if taken > 0:
+		if actor_id == PLAYER_ID:
+			Sfx.play("harvest")
+		changed.emit()
+	elif actor_id == PLAYER_ID and not pot_items.is_empty():
+		toast.emit("Your hands are full.")
+	return taken
+
+
+func _tick_pot(delta: float) -> void:
+	if pot_cooking.is_empty():
+		return
+	pot_cooking["time_left"] -= delta
+	if pot_cooking["time_left"] > 0.0:
+		return
+	var dish_id: String = pot_cooking["dish"]
+	var portions: int = pot_cooking["portions"]
+	pot_cooking = {}
+	for i in portions:
+		pot_ready.append(dish_id)
+	var is_new := not known_dishes.has(dish_id)
+	if is_new:
+		known_dishes.append(dish_id)
+		toast.emit("New dish: %s! Worth %d growth each." % [Balance.item_name(dish_id), int(Balance.DISHES[dish_id]["growth"])])
+	else:
+		toast.emit("%d x %s is ready in the pot." % [portions, Balance.item_name(dish_id)])
+	Sfx.play("buy")
+	dish_cooked.emit(dish_id, portions, is_new)
+	changed.emit()
+
+
 func _tick_chute(delta: float) -> void:
 	if chute_items.is_empty():
 		return
@@ -799,6 +981,11 @@ func _new_game_data() -> void:
 	beetle_jobs = []
 	bird_crops = {}
 	chute_items = []
+	pot_items = []
+	pot_cooking = {}
+	pot_ready = []
+	known_dishes = []
+	tried_mixes = []
 	chests = []
 	_rumble_ready = true
 	_next_craving_in = 90.0
@@ -826,6 +1013,11 @@ func save_game() -> void:
 		"beetle_jobs": beetle_jobs,
 		"bird_crops": bird_crops,
 		"chute_items": chute_items,
+		"pot_items": pot_items,
+		"pot_cooking": pot_cooking,
+		"pot_ready": pot_ready,
+		"known_dishes": known_dishes,
+		"tried_mixes": tried_mixes,
 		"craving_streak": craving_streak,
 		"carried": inventory(PLAYER_ID),
 	}
@@ -848,7 +1040,7 @@ func load_game() -> void:
 	contentment = clampf(float(data.get("contentment", Balance.MOOD_START)), 0.0, 1.0)
 	_rumble_ready = contentment >= Balance.MOOD_RUMBLE_BELOW
 	for plant_id in data.get("recent_foods", {}):
-		if Balance.PLANTS.has(plant_id):
+		if Balance.is_item(plant_id):
 			recent_foods[plant_id] = float(data["recent_foods"][plant_id])
 	stage = clampi(int(data.get("stage", 0)), 0, Balance.STAGE_GOALS.size())
 	for id in data.get("upgrades", {}):
@@ -870,7 +1062,7 @@ func load_game() -> void:
 			"loose": 0.0,
 		}
 	for entry in data.get("chute_items", []):
-		if Balance.PLANTS.has(entry.get("plant", "")):
+		if Balance.is_item(entry.get("plant", "")):
 			chute_items.append({"plant": str(entry["plant"]), "time_left": float(entry.get("time_left", 1.0))})
 	for region in data.get("bird_crops", {}):
 		if Balance.REGIONS.has(region):
@@ -881,14 +1073,30 @@ func load_game() -> void:
 	for saved_chest in data.get("chests", []):
 		var kept: Array = []
 		for plant_id in saved_chest.get("items", []):
-			if Balance.PLANTS.has(plant_id):
+			if Balance.is_item(plant_id):
 				kept.append(str(plant_id))
 		chests.append({"x": float(saved_chest.get("x", 0.0)), "y": float(saved_chest.get("y", 0.0)),
 			"z": float(saved_chest.get("z", 0.0)), "items": kept})
 	var bag := inventory(PLAYER_ID)
 	for plant_id in data.get("carried", []):
-		if Balance.PLANTS.has(plant_id):
+		if Balance.is_item(plant_id):
 			bag.append(str(plant_id))
+	for plant_id in data.get("pot_items", []):
+		if Balance.PLANTS.has(plant_id):
+			pot_items.append(str(plant_id))
+	for dish_id in data.get("pot_ready", []):
+		if Balance.DISHES.has(dish_id):
+			pot_ready.append(str(dish_id))
+	for dish_id in data.get("known_dishes", []):
+		if Balance.DISHES.has(dish_id) and not known_dishes.has(dish_id):
+			known_dishes.append(str(dish_id))
+	for key in data.get("tried_mixes", []):
+		if not tried_mixes.has(str(key)):
+			tried_mixes.append(str(key))
+	var cooking: Dictionary = data.get("pot_cooking", {})
+	if Balance.DISHES.has(cooking.get("dish", "")):
+		pot_cooking = {"dish": str(cooking["dish"]), "portions": int(cooking.get("portions", 1)),
+			"time_left": float(cooking.get("time_left", 1.0))}
 	if data.has("saved_at"):
 		apply_away_time(Time.get_unix_time_from_system() - float(data["saved_at"]))
 

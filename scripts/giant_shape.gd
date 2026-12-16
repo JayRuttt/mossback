@@ -44,6 +44,8 @@ const PERCH_SPOTS := {
 ## Where the nose hair touches the ground, and where a sneeze lands you.
 const TICKLE_SPOT := Vector3(3.5, 0.0, -41.5)
 const TICKLE_RADIUS := 2.4
+## The cooking pot, on the ground between the mouth and the Beard Forest.
+const POT_SPOT := Vector3(-10.5, 0.0, -45.0)
 const SNEEZE_LANDING := Vector3(0.0, 0.0, 2.0)
 
 ## Height of the giant at (x, z) for a giant of size s.

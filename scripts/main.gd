@@ -8,6 +8,7 @@ const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 const BEETLES_SCRIPT := preload("res://scripts/beetles.gd")
 const BIRDS_SCRIPT := preload("res://scripts/birds.gd")
 const CHUTE_SCRIPT := preload("res://scripts/chute.gd")
+const POT_SCRIPT := preload("res://scripts/pot.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -17,6 +18,7 @@ var player: CharacterBody3D
 var beetles: Node3D
 var birds: Node3D
 var chute: Node3D
+var pot: Node3D
 var hud: CanvasLayer
 
 var _stall: Node3D
@@ -77,6 +79,11 @@ func _ready() -> void:
 	chute.giant = giant
 	add_child(chute)
 	beetles.chute = chute
+
+	pot = POT_SCRIPT.new()
+	pot.name = "Pot"
+	pot.giant = giant
+	add_child(pot)
 
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0

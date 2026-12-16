@@ -32,10 +32,10 @@ func _contents_text(items: Array) -> String:
 	if items.is_empty():
 		return "Chest (empty)"
 	var lines: Array = []
-	for plant_id in Balance.PLANT_ORDER:
+	for plant_id in Balance.item_order():
 		var count := items.count(plant_id)
 		if count > 0:
-			lines.append("%s x%d" % [Balance.PLANTS[plant_id]["name"], count])
+			lines.append("%s x%d" % [Balance.item_name(plant_id), count])
 	return "%s\n%d / %d" % [", ".join(lines), items.size(), Balance.CHEST_CAPACITY]
 
 

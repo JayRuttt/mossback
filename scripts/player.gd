@@ -133,14 +133,20 @@ func _process(delta: float) -> void:
 			else:
 				Game.toast.emit("You don't have those seeds yet. Try the stall.")
 
+	var at_pot := _at_pot()
 	if Input.is_action_just_pressed("place"):
-		_place_or_pick_up_chest()
+		if at_pot and not Game.pot_items.is_empty():
+			Game.request_pot_tip(actor_id)
+		else:
+			_place_or_pick_up_chest()
 
 	# Beetles: the nearest one listens for orders, and R gives it its next job.
 	if main.beetles:
 		main.beetles.listening = main.beetles.nearest(global_position, Balance.BEETLE_TALK_REACH)
 		if Input.is_action_just_pressed("beetle_job"):
-			if main.beetles.listening >= 0:
+			if at_pot:
+				Game.request_pot_stir(actor_id)
+			elif main.beetles.listening >= 0:
 				Game.request_set_beetle_job(actor_id, main.beetles.listening)
 			elif Game.upgrade_count("beetle") > 0:
 				Game.toast.emit("Walk up to a beetle first, then press R to change its job.")
@@ -231,6 +237,10 @@ func _find_action() -> Dictionary:
 			return {"type": "bird", "region": region, "text": "Tell the seed bird to sow: %s" % (
 				Balance.PLANTS[next]["name"] if next != "" else "nothing (rest)")}
 
+	# The cooking pot?
+	if _at_pot():
+		return _pot_action()
+
 	# 3. The nose hair that dangles beside the mouth?
 	if here.distance_to(giant.tickle_spot()) < giant.tickle_radius():
 		return {"type": "sneeze", "text": "Tug the nose hair (a sneeze ride up to the garden)"}
@@ -246,6 +256,42 @@ func _find_action() -> Dictionary:
 	if here.distance_to(main.stall_position()) < 5.0:
 		return {"type": "shop", "text": "Trade with the tinyfolk"}
 	return {}
+
+
+func _at_pot() -> bool:
+	return Game.has_upgrade("cooking_pot") and main.pot != null \
+		and global_position.distance_to(main.pot.spot()) < Balance.POT_REACH
+
+
+## What E does at the cooking pot. R stirs and Q takes raw plants back out.
+func _pot_action() -> Dictionary:
+	if not Game.pot_ready.is_empty():
+		if Game.is_full(actor_id):
+			return {"type": "none", "text": "Hands full! Feed the giant, then come back for the dishes."}
+		return {"type": "pot_take", "text": "Take %d x %s" % [Game.pot_ready.size(), Balance.item_name(Game.pot_ready.back())]}
+	if not Game.pot_cooking.is_empty():
+		return {"type": "none", "text": "%s is bubbling... %d s" % [
+			Balance.item_name(Game.pot_cooking["dish"]), int(ceil(Game.pot_cooking["time_left"]))]}
+	var kinds := Game.pot_kinds()
+	var extra := ""
+	if kinds.size() >= 2:
+		var dish := Game.recipe_for(kinds)
+		if Game.known_dishes.has(dish):
+			extra = "\n[R] Stir: makes %d x %s" % [Game.pot_portions(), Balance.item_name(dish)]
+		elif Game.tried_mixes.has(Game.mix_key(kinds)):
+			extra = "\nThis mix is mush.  [Q] take it back out"
+		else:
+			extra = "\n[R] Stir: a mix you have not tried!"
+	elif kinds.size() == 1:
+		extra = "\nIt needs a second kind of plant.  [Q] take it back out"
+	var fits := Game.pot_room_for(actor_id)
+	if fits > 0:
+		return {"type": "pot_add", "text": "Drop %d in the pot" % fits + extra}
+	if kinds.size() >= 2 and not Game.tried_mixes.has(Game.mix_key(kinds)):
+		return {"type": "pot_stir", "text": "Stir the pot" + extra.replace("\n[R] Stir:", ":")}
+	if kinds.is_empty():
+		return {"type": "none", "text": "The cooking pot. Drop in two or three different plants, then stir."}
+	return {"type": "none", "text": "The pot is waiting." + extra}
 
 
 ## True while a sneeze has hold of you (the wind-up and the flight).
@@ -339,6 +385,12 @@ func _do_action() -> void:
 			Game.request_chute(actor_id)
 		"bird":
 			Game.request_set_bird_crop(actor_id, _action["region"])
+		"pot_add":
+			Game.request_pot_add(actor_id)
+		"pot_stir":
+			Game.request_pot_stir(actor_id)
+		"pot_take":
+			Game.request_pot_take(actor_id)
 		"shop":
 			main.open_shop()
 

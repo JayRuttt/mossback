@@ -28,8 +28,8 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 | Space | Jump |
 | E or left click | Plant, water, pick, feed, trade. Hold it to keep going as you walk. You must be standing on a soil patch (it shows a floating E) |
 | 1 to 8 | Choose which seed to plant |
-| Q | Put down a storage chest, or pick up an empty one |
-| R | Change the job of the beetle you are standing next to |
+| Q | Put down a storage chest, or pick up an empty one. At the cooking pot: take raw plants back out |
+| R | Change the job of the beetle you are standing next to. At the cooking pot: stir |
 | Esc | Pause and free the mouse |
 
 ## What there is to do
@@ -61,6 +61,10 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - Four helper crops from the stall are built for automation: the Pipberry Bush fruits
   again and again, Hum Clover makes the patches beside it grow faster, Dewcup only
   grows in wet soil, and the Sunmelon takes minutes but is worth a feast.
+- The Cooking Pot from the stall stands beside the giant's mouth. Press E to drop in
+  the plants you carry (two or three different kinds), R to stir, and E to take the
+  dishes out. A dish is worth far more than its plants were raw. A mix that is not a
+  recipe is just mush: nothing is lost, press Q to take the plants back out.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in
