@@ -366,6 +366,16 @@ const UPGRADES := {
 		"name": "Village Pickler", "cost": 700, "min_stage": 3, "needs": "cooking_pot",
 		"desc": "A pickler rolls a barrel into the village. Three of any one plant make a Pickle Jar, which the giant accepts in place of whatever it is craving.",
 	},
+	"snail": {
+		"name": "Garden Snail", "cost": 400, "min_stage": 2, "repeat": true,
+		"cost_growth": 2.0, "max": 2,
+		"desc": "A snail tends a garden on the ground: the Beard Forest or the Belly Wetland. Slow, but it carries 12. It fills a chest nearby, or feeds the giant. Press R next to it to move it.",
+	},
+	"moth": {
+		"name": "Lantern Moth", "cost": 600, "min_stage": 3, "repeat": true, "needs": "cooking_pot",
+		"cost_growth": 1.6, "max": 3,
+		"desc": "A moth flies finished dishes from the cooking pot and the village kitchens straight to the mouth, three at a time. It leaves alone any kitchen that has a vine belt.",
+	},
 	"feast_table": {
 		"name": "Feast Table", "cost": 1500, "min_stage": 3, "needs": "cooking_pot",
 		"desc": "A long table in the village where dishes are laid out together as a feast. A feast is worth far more than its dishes. Press R at it to choose the feast.",
@@ -434,6 +444,7 @@ const UPGRADES := {
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
 	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute", "cooking_pot", "vine_belt", "cook", "baker", "stewmaker", "pickler", "feast_table",
+	"snail", "moth",
 	"pepperpod_seeds", "doughroot_seeds", "fizzcap_spores", "sugarreed_seeds",
 	"pipberry_seeds", "humclover_seeds", "dewcup_seeds", "sunmelon_seeds",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
@@ -500,6 +511,20 @@ const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its cro
 # --------------------------------------------------------------- vine chute --
 const CHUTE_TIME := 7.0     # seconds food takes to roll from the back to the mouth
 const CHUTE_REACH := 3.0
+
+
+# ------------------------------------------------------------ more helpers --
+## Snails look after the gardens on the ground (the Beard Forest and the Belly
+## Wetland), where beetles do not go. They are slow but carry a lot.
+const SNAIL_SPEED := 2.6
+const SNAIL_CARRY := 12
+const SNAIL_NAMES := ["Shelly", "Bramble"]
+const SNAIL_REGIONS := ["beard", "belly"]
+const SNAIL_TALK_REACH := 4.0
+## Lantern moths fly finished dishes from the pot and the village kitchens to the
+## mouth. They are quick, ignore the ground, and carry a few at a time.
+const MOTH_SPEED := 11.0
+const MOTH_CARRY := 3
 
 
 # ------------------------------------------------------- specialist kitchens --

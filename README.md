@@ -96,6 +96,11 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - The Feast Table in the village lays dishes out together as a feast worth far
   more than its parts. Press R at it to choose the feast, then bring the dishes by
   hand or run a vine belt from each kitchen to the table.
+- Garden Snails tend the gardens on the ground (the Beard Forest and the Belly
+  Wetland), which beetles ignore. They are slow but carry 12, and fill a chest on
+  the ground nearby or feed the giant. Press R next to one to move it.
+- Lantern Moths fly finished dishes from the cooking pot and the village kitchens
+  to the mouth, unless a vine belt already carries them.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

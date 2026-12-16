@@ -161,6 +161,8 @@ func _process(delta: float) -> void:
 				Game.request_village_skip(actor_id)
 			elif _kitchen_here() != "":
 				Game.request_kitchen_order(actor_id, _kitchen_here())
+			elif main.helpers and main.helpers.snail_near(global_position) >= 0:
+				Game.request_set_snail_region(actor_id, main.helpers.snail_near(global_position))
 			elif _at_hopper() and Game.has_upgrade("cooking_pot"):
 				Game.request_toggle_chute_target(actor_id)
 			elif main.beetles.listening >= 0:
