@@ -10,10 +10,12 @@ const PLANTS := {
 	"moss": {
 		"name": "Moss Puff", "grow_time": 8.0, "growth": 1.0, "sell": 2,
 		"unlock": "", "word": "moss",
+		"likes": ["shady", "damp"],
 	},
 	"glowcap": {
 		"name": "Glowcap", "grow_time": 20.0, "growth": 5.0, "sell": 6,
 		"unlock": "glowcap_spores", "word": "mushrooms",
+		"likes": ["shady", "damp"], "hates": ["warm"],
 	},
 	# "region" means it only grows in that region. Grow time follows the plant rules
 	# in ROADMAP.md. The Beard Forest is always damp, so this takes 20 seconds there.
@@ -24,6 +26,7 @@ const PLANTS := {
 	"honeybell": {
 		"name": "Honeybell", "grow_time": 40.0, "growth": 20.0, "sell": 20,
 		"unlock": "honeybell_seeds", "word": "something sweet",
+		"likes": ["warm"], "hates": ["shady"],
 	},
 }
 const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry"]
@@ -37,13 +40,11 @@ const STAGE_NAMES := ["Fast asleep", "Twitchy", "Yawning", "Stirring"]
 const TILES_PER_STAGE := [6, 12, 18, 30]
 ## Patches from this number on are the warm Heart Plains, where plants grow faster.
 const HEART_PLAINS_START := 18
-const HEART_PLAINS_SPEED := 1.5
 ## The Beard Forest: eight patches on the ground in front of the chin, opened by
 ## buying the Beard Comb. It is shady and damp: soil there never dries out, and
 ## moss loves it.
 const BEARD_START := 30
 const BEARD_TILES := 8
-const BEARD_MOSS_SPEED := 2.0
 
 ## Watering
 const WATER_TIME := 45.0   # seconds a patch stays wet
@@ -211,9 +212,18 @@ const BEETLE_CARRY_PER_PACK := 2       # each Beetle Backpacks upgrade adds this
 
 # ---------------------------------------------------------------- regions --
 ## The places you can garden. Seed birds work one region each.
+## "traits" say what a region is like. Plants grow faster where they find traits
+## they like and slower where they find ones they hate (see PLANTS).
 const REGIONS := {
-	"back": {"name": "Spine Meadow"},
-	"beard": {"name": "Beard Forest"},
+	"back": {"name": "Spine Meadow", "traits": ["sunny", "dry"]},
+	"beard": {"name": "Beard Forest", "traits": ["shady", "damp"]},
+}
+## Some patches are special. The Heart Plains sit over the giant's heart.
+const HEART_PLAINS_TRAITS := ["warm"]
+const PLACE_LIKE_SPEED := 1.4    # growth speed multiplier for each trait a plant likes
+const PLACE_HATE_SPEED := 0.7    # ... and for each trait it hates
+const TRAIT_WORDS := {
+	"sunny": "sunny", "dry": "dry", "shady": "shady", "damp": "damp", "warm": "warm",
 }
 const REGION_ORDER := ["back", "beard"]
 const BIRD_PECK_TIME := 0.8   # seconds a seed bird spends planting one patch

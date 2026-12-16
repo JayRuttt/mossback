@@ -423,7 +423,7 @@ func _build_beard_forest() -> void:
 	Build.cylinder(post, 0.08, 0.1, 2.0, wood.darkened(0.2), Vector3(0.0, 1.0, 0.0))
 	Build.box(post, Vector3(2.6, 0.9, 0.1), wood.lightened(0.2), Vector3(0.0, 1.9, 0.0))
 	for facing in [0.0, 180.0]:
-		var text := Build.label(post, "THE BEARD FOREST\nAlways damp. Moss loves it.\nPlease do not tug.",
+		var text := Build.label(post, "THE BEARD FOREST\nShady and damp. Moss and\nGlowcaps love it. Do not tug.",
 			Vector3(0.0, 1.9, 0.06 if facing == 0.0 else -0.06), 30, Color(0.25, 0.18, 0.12), false)
 		text.pixel_size = 0.006
 		text.outline_size = 0
