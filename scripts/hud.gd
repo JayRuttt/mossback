@@ -644,6 +644,19 @@ func _build_menu() -> void:
 	_menu.add_child(box)
 	box.add_child(_make_label("Paused", 30, BROWN))
 	box.add_child(_make_label(_controls_text(), 16, BROWN.lightened(0.2)))
+	box.add_child(HSeparator.new())
+	box.add_child(_make_label("Settings", 22, BROWN))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 6)
+	box.add_child(grid)
+	_add_slider(grid, "Volume", 0.0, 1.0, Settings.volume, func(value: float): Settings.volume = value)
+	_add_slider(grid, "Snoring", 0.0, 1.0, Settings.snore_volume, func(value: float): Settings.snore_volume = value)
+	_add_slider(grid, "Mouse speed", 0.3, 3.0, Settings.mouse_speed, func(value: float): Settings.mouse_speed = value)
+	_add_tick(grid, "Flip mouse up and down", Settings.invert_y, func(on: bool): Settings.invert_y = on)
+	_add_tick(grid, "Fullscreen", Settings.fullscreen, func(on: bool): Settings.fullscreen = on)
+	box.add_child(HSeparator.new())
 	var resume := Button.new()
 	resume.text = "Keep gardening"
 	resume.custom_minimum_size = Vector2(280.0, 44.0)
@@ -661,6 +674,34 @@ func _build_menu() -> void:
 		Game.save_game()
 		get_tree().quit())
 	box.add_child(quit)
+
+
+## One row of the settings: a name and a slider. `setter` stores the new value.
+func _add_slider(grid: GridContainer, title: String, low: float, high: float, value: float, setter: Callable) -> void:
+	grid.add_child(_make_label(title, 17, BROWN))
+	var slider := HSlider.new()
+	slider.name = "Slider " + title
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = 0.05
+	slider.value = value
+	slider.custom_minimum_size = Vector2(260.0, 24.0)
+	slider.value_changed.connect(func(new_value: float):
+		setter.call(new_value)
+		Settings.apply())
+	grid.add_child(slider)
+
+
+## One row of the settings: a name and a tick box.
+func _add_tick(grid: GridContainer, title: String, on: bool, setter: Callable) -> void:
+	grid.add_child(_make_label(title, 17, BROWN))
+	var box := CheckBox.new()
+	box.name = "Tick " + title
+	box.button_pressed = on
+	box.toggled.connect(func(now_on: bool):
+		setter.call(now_on)
+		Settings.apply())
+	grid.add_child(box)
 
 
 func _build_start_screen() -> void:

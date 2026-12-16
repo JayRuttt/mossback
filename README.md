@@ -104,6 +104,9 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
 - The Belly Wetland has two plants of its own, Bog Lily and Mud Bean, and there
   are two more kitchen crops, Frost Mint and Cocoa Burr. That makes 16 plants, 20
   dishes and 5 feasts.
+- The pause menu (Esc) has settings: volume, how loud the snoring is, mouse speed,
+  flipping the mouse up and down, and fullscreen. They are remembered, and "Start
+  over" does not reset them.
 - Every plant has a place it likes. The Spine Meadow on the back is sunny and dry, the
   Beard Forest is shady and damp, and the Heart Plains are warm. Moss and Glowcaps grow
   about twice as fast in the forest. Honeybells love the warm Heart Plains and sulk in

@@ -205,7 +205,7 @@ loop is fun, so we are not polishing things that get cut.
 | 5.1 | Real models | Free CC0 packs (Kenney, Quaternius, KayKit) replace the shapes for the gardener, plants, stall and beetles. |
 | 5.2 | A better giant | Rocky skin, a more expressive face, moss that spreads where you garden. |
 | 5.3 | Music and sound | A gentle music loop, nicer effects, footsteps. |
-| 5.4 | Settings menu | Volume sliders, mouse sensitivity, fullscreen. |
+| 5.4 | Settings menu (built) | Volume sliders, mouse sensitivity, fullscreen. |
 | 5.5 | Screen polish | Icons, a tidier shop, a proper title screen. |
 
 **Finish line:** a screenshot and a 20-second clip that Jay would be happy to show a
