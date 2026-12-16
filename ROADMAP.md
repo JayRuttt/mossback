@@ -169,7 +169,7 @@ together into dishes the giant wants, by hand first, then with conveyors and hel
 | 3.3 | Dish cravings (built) | The giant starts dreaming of dishes, not just raw plants. Meeting a dish craving is worth much more. |
 | 3.4 | Conveyors (built) | Vine belts you lay yourself, from chests and patches to the pot and from the pot to the mouth. |
 | 3.5 | The first cook (built) | A tinyfolk cook moves in and runs the pot for you, making the dish you choose for as long as ingredients arrive. |
-| 3.6 | Kitchen crops | Four plants that are worth little raw but make the best dishes. |
+| 3.6 | Kitchen crops (built) | Four plants that are worth little raw but make the best dishes. |
 
 Recipes stay simple: two or three ingredients, no fiddly amounts.
 

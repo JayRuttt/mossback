@@ -15,6 +15,7 @@ var _growth_bar: ProgressBar
 var _growth_label: Label
 var _coins_label: Label
 var _carry_label: Label
+var _seed_grid: GridContainer
 var _craving_label: Label
 var _mood_bar: ProgressBar
 var _mood_fill: StyleBoxFlat
@@ -133,11 +134,16 @@ func _process(delta: float) -> void:
 		if not Game.is_seed_unlocked(plant_id):
 			# Seeds 5 and up stay off the bar until you own them, to keep it short.
 			label.visible = i < 4
-			label.text = "%d  ???" % (i + 1)
+			label.text = "%s  ???" % Balance.SEED_KEYS[i]
 			label.modulate = Color(1.0, 1.0, 1.0, 0.4)
 		else:
-			label.text = "%d  %s" % [i + 1, Balance.PLANTS[plant_id]["name"]]
+			label.text = "%s  %s" % [Balance.SEED_KEYS[i], Balance.PLANTS[plant_id]["name"]]
 			label.modulate = GOLD if player.selected_seed == plant_id else Color.WHITE
+	var shown := 0
+	for label in _seed_labels:
+		if label.visible:
+			shown += 1
+	_seed_grid.columns = shown if shown <= 7 else int(ceil(shown / 2.0))
 
 	_chest_hint.visible = Game.chests_in_pocket() > 0
 	_chest_hint.text = "Q  Place chest (%d)" % Game.chests_in_pocket()
@@ -527,8 +533,8 @@ func _build_hint_and_prompt() -> void:
 func _build_seed_bar() -> void:
 	var holder := CenterContainer.new()
 	holder.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	holder.offset_top = -70.0
-	holder.offset_bottom = -16.0
+	holder.offset_top = -96.0
+	holder.offset_bottom = -12.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(holder)
 	var panel := _make_panel(Color(0.2, 0.15, 0.12, 0.6), 10)
@@ -538,9 +544,15 @@ func _build_seed_bar() -> void:
 	row.add_theme_constant_override("separation", 18)
 	panel.add_child(row)
 	row.add_child(_make_label("Seeds:", 17, CREAM.darkened(0.2)))
+	# The seeds sit in a grid, so a full set of twelve wraps onto two rows.
+	_seed_grid = GridContainer.new()
+	_seed_grid.columns = Balance.PLANT_ORDER.size()
+	_seed_grid.add_theme_constant_override("h_separation", 18)
+	_seed_grid.add_theme_constant_override("v_separation", 2)
+	row.add_child(_seed_grid)
 	for i in Balance.PLANT_ORDER.size():
 		var label := _make_label("", 18, CREAM)
-		row.add_child(label)
+		_seed_grid.add_child(label)
 		_seed_labels.append(label)
 	_chest_hint = _make_label("", 18, GOLD)
 	row.add_child(_chest_hint)
@@ -666,4 +678,4 @@ func _controls_text() -> String:
 		+ "Place or pick up a chest: Q     Change a beetle's job: R\n"
 		+ "Vine belts: V at a chest or the pot, then V where it should go\n"
 		+ "Recipe book: B     At the cooking pot: E add or take, R stir, Q take back\n"
-		+ "Choose seed: 1 to 8   Pause / free the mouse: Esc")
+		+ "Choose seed: 1 to 9, 0, - and =, or Z and X for the next one   Pause / free the mouse: Esc")
