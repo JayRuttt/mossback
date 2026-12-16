@@ -26,6 +26,7 @@ const SAVE_PATH := "user://mossback_save.json"
 const PLAYER_ID := 1
 const FIRST_BEETLE_ID := 100
 const FIRST_BIRD_ID := 200
+const CHUTE_ID := 300               ## The vine chute "feeds" the giant under this id.
 const TOTAL_TILES := 38
 
 var coins: int = 0
@@ -42,6 +43,7 @@ var craving_streak: int = 0         ## Cravings met in a row.
 var contentment: float = Balance.MOOD_START   ## The giant's mood, 0.0 to 1.0.
 
 var chests: Array = []              ## Placed chests: {"x", "y", "z", "items"}. Position is for a size-1 giant.
+var chute_items: Array = []          ## Food rolling down the vine chute: {"plant", "time_left"}.
 var bird_crops: Dictionary = {}      ## region id -> plant id the seed bird sows there ("" or missing = resting)
 var beetle_jobs: Array = []         ## One job id per beetle (see Balance.BEETLE_JOBS). Missing means "pick".
 var recent_foods: Dictionary = {}   ## plant id -> seconds until the giant forgets it
@@ -70,6 +72,7 @@ func _process(delta: float) -> void:
 	_tick_mood(delta)
 	_tick_variety(delta)
 	_tick_hiccup(delta)
+	_tick_chute(delta)
 	sneeze_wait = maxf(0.0, sneeze_wait - delta)
 	_save_timer += delta
 	if _save_timer >= 20.0:
@@ -219,6 +222,8 @@ func inventory(actor_id: int) -> Array:
 	return inventories[actor_id]
 
 func capacity(actor_id: int) -> int:
+	if actor_id == CHUTE_ID:
+		return 9999
 	if actor_id >= FIRST_BIRD_ID:
 		return 0   # birds carry seeds, not food
 	if actor_id >= FIRST_BEETLE_ID:
@@ -317,6 +322,24 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 	tile_changed.emit(tile_index)
 	changed.emit()
 	return true
+
+
+## Drops everything the actor carries into the top of the vine chute.
+## Returns how many items went in.
+func request_chute(actor_id: int) -> int:
+	if not has_upgrade("vine_chute"):
+		return 0
+	var bag := inventory(actor_id)
+	var count := bag.size()
+	for i in count:
+		# Each item sets off a moment after the one before, so they roll in a line.
+		chute_items.append({"plant": bag[i], "time_left": Balance.CHUTE_TIME + 0.25 * i})
+	bag.clear()
+	if count > 0:
+		if actor_id == PLAYER_ID:
+			Sfx.play("plant")
+		changed.emit()
+	return count
 
 
 ## Tells a region's seed bird what to sow. Pass "next" to move on to the next choice.
@@ -598,6 +621,20 @@ func _tick_mood(delta: float) -> void:
 		_rumble_ready = true
 
 
+## Food in the vine chute rolls down, and is eaten when it reaches the bottom.
+func _tick_chute(delta: float) -> void:
+	if chute_items.is_empty():
+		return
+	var arrived := inventory(CHUTE_ID)
+	for i in range(chute_items.size() - 1, -1, -1):
+		chute_items[i]["time_left"] -= delta
+		if chute_items[i]["time_left"] <= 0.0:
+			arrived.append(chute_items[i]["plant"])
+			chute_items.remove_at(i)
+	if not arrived.is_empty():
+		request_feed(CHUTE_ID)
+
+
 ## The giant hiccups now and then. Every ripe plant is shaken loose for a while.
 func _tick_hiccup(delta: float) -> void:
 	if stats["fed"] == 0:
@@ -655,6 +692,7 @@ func _new_game_data() -> void:
 	recent_foods = {}
 	beetle_jobs = []
 	bird_crops = {}
+	chute_items = []
 	chests = []
 	_rumble_ready = true
 	_next_craving_in = 90.0
@@ -680,6 +718,7 @@ func save_game() -> void:
 		"chests": chests,
 		"beetle_jobs": beetle_jobs,
 		"bird_crops": bird_crops,
+		"chute_items": chute_items,
 		"craving_streak": craving_streak,
 		"carried": inventory(PLAYER_ID),
 	}
@@ -723,6 +762,9 @@ func load_game() -> void:
 			"fertility": float(saved.get("fertility", 0.0)),
 			"loose": 0.0,
 		}
+	for entry in data.get("chute_items", []):
+		if Balance.PLANTS.has(entry.get("plant", "")):
+			chute_items.append({"plant": str(entry["plant"]), "time_left": float(entry.get("time_left", 1.0))})
 	for region in data.get("bird_crops", {}):
 		if Balance.REGIONS.has(region):
 			bird_crops[region] = str(data["bird_crops"][region])

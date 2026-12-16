@@ -7,6 +7,7 @@ const GARDEN_SCRIPT := preload("res://scripts/garden.gd")
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 const BEETLES_SCRIPT := preload("res://scripts/beetles.gd")
 const BIRDS_SCRIPT := preload("res://scripts/birds.gd")
+const CHUTE_SCRIPT := preload("res://scripts/chute.gd")
 const CHESTS_SCRIPT := preload("res://scripts/chests.gd")
 const HUD_SCRIPT := preload("res://scripts/hud.gd")
 
@@ -15,6 +16,7 @@ var garden: Node3D
 var player: CharacterBody3D
 var beetles: Node3D
 var birds: Node3D
+var chute: Node3D
 var hud: CanvasLayer
 
 var _stall: Node3D
@@ -70,6 +72,12 @@ func _ready() -> void:
 	birds.garden = garden
 	add_child(birds)
 
+	chute = CHUTE_SCRIPT.new()
+	chute.name = "Chute"
+	chute.giant = giant
+	add_child(chute)
+	beetles.chute = chute
+
 	_cutscene_camera = Camera3D.new()
 	_cutscene_camera.fov = 60.0
 	_cutscene_camera.far = 1500.0
@@ -124,6 +132,8 @@ func open_shop() -> void:
 func actor_position(actor_id: int) -> Vector3:
 	if actor_id == Game.PLAYER_ID:
 		return player.global_position
+	if actor_id == Game.CHUTE_ID:
+		return chute.bottom_position() - Vector3(0.0, 1.4, 0.0)
 	return beetles.position_of(actor_id)
 
 

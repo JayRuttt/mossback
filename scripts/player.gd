@@ -207,6 +207,13 @@ func _find_action() -> Dictionary:
 			return {"type": "take", "chest": chest, "text": "Take food from the chest (%d inside)" % stored}
 		return {"type": "none", "text": "An empty chest. Press Q to pick it up."}
 
+	# The top of the vine chute?
+	if Game.has_upgrade("vine_chute") and main.chute \
+			and here.distance_to(main.chute.hopper_position()) < Balance.CHUTE_REACH:
+		if carried_count() > 0:
+			return {"type": "chute", "text": "Drop %d down the vine chute" % carried_count()}
+		return {"type": "none", "text": "The vine chute. Food dropped in here rolls down to the mouth."}
+
 	# A seed bird's perch?
 	if main.birds:
 		var region: String = main.birds.perch_near(here, Balance.BIRD_PERCH_REACH)
@@ -320,6 +327,8 @@ func _do_action() -> void:
 			Game.request_take(actor_id, _action["chest"])
 		"sneeze":
 			Game.request_sneeze(actor_id)
+		"chute":
+			Game.request_chute(actor_id)
 		"bird":
 			Game.request_set_bird_crop(actor_id, _action["region"])
 		"shop":

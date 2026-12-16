@@ -141,6 +141,10 @@ const UPGRADES := {
 		"name": "Seed Birds", "cost": 140, "min_stage": 2,
 		"desc": "A bird for each region that replants empty patches. Press E at its perch to choose the crop.",
 	},
+	"vine_chute": {
+		"name": "Vine Chute", "cost": 220, "min_stage": 2,
+		"desc": "A slide from the giant's back to its mouth. Drop food in at the top and it rolls down by itself.",
+	},
 	"trowel": {
 		"name": "Shiny Trowel", "cost": 120, "min_stage": 2,
 		"desc": "Every harvest gives 2 items instead of 1.",
@@ -165,7 +169,7 @@ const UPGRADES := {
 }
 const UPGRADE_ORDER := [
 	"watering_can", "chest", "glowcap_spores", "beard_comb", "basket", "boots", "beetle",
-	"beetle_boots", "beetle_packs", "seed_bird",
+	"beetle_boots", "beetle_packs", "seed_bird", "vine_chute",
 	"trowel", "honeybell_seeds", "tower_pack", "sprinkler",
 ]
 
@@ -214,3 +218,8 @@ const REGIONS := {
 const REGION_ORDER := ["back", "beard"]
 const BIRD_PECK_TIME := 0.8   # seconds a seed bird spends planting one patch
 const BIRD_PERCH_REACH := 3.0 # how close you stand to a perch to choose its crop
+
+
+# --------------------------------------------------------------- vine chute --
+const CHUTE_TIME := 7.0     # seconds food takes to roll from the back to the mouth
+const CHUTE_REACH := 3.0    # how close you stand to the top to drop food in

@@ -12,6 +12,7 @@ const FRONT_LINE := -34.0   # past this z (for a size-1 giant) is the ground by 
 
 var giant: Node3D
 var garden: Node3D
+var chute: Node3D            # set by main.gd; used once the vine chute is bought
 
 var _beetles: Array = []   # One Dictionary per beetle.
 var _time := 0.0
@@ -92,7 +93,7 @@ func _think(beetle: Dictionary, delta: float) -> void:
 				pass
 			elif job == "haul":
 				if carrying > 0:
-					_go(beetle, "mouth", -1, _mouth_spot(beetle))
+					_deliver(beetle)
 				else:
 					var chest := _fullest_chest()
 					if chest >= 0:
@@ -199,6 +200,15 @@ func _unload(beetle: Dictionary) -> void:
 	if chest >= 0:
 		_go(beetle, "store", chest, Game.chest_position(chest, giant.size))
 	else:
+		_deliver(beetle)
+
+
+## Take food to the giant: down the vine chute if you own one and the beetle is on
+## the back, otherwise on foot to the mouth.
+func _deliver(beetle: Dictionary) -> void:
+	if Game.has_upgrade("vine_chute") and chute and _on_back(beetle["node"].position):
+		_go(beetle, "chute", -1, chute.hopper_position() + Vector3(1.3 * beetle["side"], 0.0, 1.0))
+	else:
 		_go(beetle, "mouth", -1, _mouth_spot(beetle))
 
 
@@ -217,12 +227,14 @@ func _arrive(beetle: Dictionary) -> void:
 			if Game.inventory(id).size() > 0:
 				# The chest filled up (or was moved). Take the rest to the mouth.
 				beetle["tile"] = -1
-				_go(beetle, "mouth", -1, _mouth_spot(beetle))
+				_deliver(beetle)
 				return
 		"take":
 			Game.request_take(id, index)
 		"mouth":
 			Game.request_feed(id)
+		"chute":
+			Game.request_chute(id)
 		"rest":
 			beetle["state"] = "idle"
 			beetle["wait"] = 0.7
