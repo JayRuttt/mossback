@@ -15,6 +15,11 @@ const DOUGH := Color(0.93, 0.85, 0.68)
 const FIZZ := Color(0.6, 0.92, 0.82)
 const REED := Color(0.55, 0.75, 0.4)
 const SUGAR := Color(1.0, 0.85, 0.92)
+const LILY := Color(0.98, 0.65, 0.8)
+const LILY_PAD := Color(0.35, 0.65, 0.4)
+const BEAN := Color(0.55, 0.38, 0.26)
+const MINT := Color(0.65, 0.92, 0.85)
+const COCOA := Color(0.42, 0.27, 0.2)
 const BOWL := Color(0.62, 0.45, 0.3)
 const MELON := Color(0.98, 0.55, 0.25)
 const MELON_STRIPE := Color(0.95, 0.8, 0.3)
@@ -49,6 +54,14 @@ static func color_of(plant_id: String) -> Color:
 			return FIZZ
 		"sugarreed":
 			return SUGAR
+		"boglily":
+			return LILY
+		"mudbean":
+			return BEAN
+		"frostmint":
+			return MINT
+		"cocoaburr":
+			return COCOA
 	return MOSS
 
 ## A full-grown plant standing on its soil patch, about a metre across.
@@ -149,6 +162,35 @@ static func make_plant(plant_id: String) -> Node3D:
 				var tall := 1.3 + 0.25 * (i % 3)
 				Build.cylinder(root, 0.035, 0.05, tall, REED, base + Vector3(0.0, tall * 0.5, 0.0))
 				Build.sphere(root, 0.12, SUGAR, base + Vector3(0.0, tall + 0.1, 0.0), Vector3(1.0, 2.0, 1.0), 0.3, 8)
+		"boglily":
+			# A wide lily pad with one big pink flower.
+			Build.sphere(root, 1.0, LILY_PAD, Vector3(0.0, 0.08, 0.0), Vector3(1.0, 0.06, 1.0), 0.0, 12)
+			for i in 6:
+				var petal := Build.sphere(root, 0.4, LILY, Vector3(0.0, 0.45, 0.0), Vector3(0.45, 0.9, 0.2), 0.2, 8)
+				petal.rotation = Vector3(0.6, TAU * i / 6.0, 0.0)
+			Build.sphere(root, 0.2, Color(1.0, 0.9, 0.4), Vector3(0.0, 0.5, 0.0), Vector3.ONE, 0.4, 8)
+		"mudbean":
+			# A low sprawling bush with fat brown pods.
+			Build.sphere(root, 0.6, BUSH.darkened(0.1), Vector3(0.0, 0.4, 0.0), Vector3(1.2, 0.7, 1.2))
+			for i in 6:
+				var angle := TAU * i / 6.0
+				var pod := Build.sphere(root, 0.13, BEAN, Vector3(cos(angle) * 0.6, 0.35, sin(angle) * 0.6), Vector3(0.8, 0.8, 2.2), 0.0, 8)
+				pod.rotation.y = -angle
+		"frostmint":
+			# Pale, pointed, frosty leaves in a tuft.
+			for i in 7:
+				var leaf := Build.sphere(root, 0.4, MINT if i % 2 == 0 else MINT.darkened(0.15), Vector3(0.0, 0.5, 0.0), Vector3(0.28, 1.3, 0.5), 0.15, 8)
+				leaf.rotation = Vector3(0.45, TAU * i / 7.0, 0.0)
+			Build.sphere(root, 0.1, Color(1.0, 1.0, 1.0), Vector3(0.0, 1.05, 0.0), Vector3.ONE, 0.5, 6)
+		"cocoaburr":
+			# A small tree with prickly brown burrs.
+			Build.cylinder(root, 0.08, 0.12, 1.0, Color(0.45, 0.33, 0.25), Vector3(0.0, 0.5, 0.0))
+			Build.sphere(root, 0.6, BUSH.darkened(0.15), Vector3(0.0, 1.25, 0.0), Vector3(1.0, 0.8, 1.0))
+			for i in 5:
+				var angle := TAU * i / 5.0
+				var spot := Vector3(cos(angle) * 0.55, 1.0 + 0.2 * (i % 2), sin(angle) * 0.55)
+				Build.sphere(root, 0.16, COCOA, spot, Vector3.ONE, 0.0, 6)
+				Build.cylinder(root, 0.0, 0.05, 0.2, COCOA.darkened(0.2), spot + Vector3(0.0, 0.2, 0.0))
 	return root
 
 ## One harvested item, small enough to carry.
@@ -200,6 +242,19 @@ static func make_item(plant_id: String) -> Node3D:
 		"sugarreed":
 			Build.cylinder(root, 0.04, 0.04, 0.45, REED, Vector3.ZERO).rotation.z = PI * 0.5
 			Build.sphere(root, 0.09, SUGAR, Vector3(0.26, 0.0, 0.0), Vector3(2.0, 1.0, 1.0), 0.3, 6)
+		"boglily":
+			for i in 5:
+				var petal := Build.sphere(root, 0.16, LILY, Vector3.ZERO, Vector3(0.45, 0.9, 0.2), 0.2, 6)
+				petal.rotation = Vector3(0.7, TAU * i / 5.0, 0.0)
+			Build.sphere(root, 0.08, Color(1.0, 0.9, 0.4), Vector3(0.0, 0.03, 0.0), Vector3.ONE, 0.4, 6)
+		"mudbean":
+			Build.sphere(root, 0.12, BEAN, Vector3.ZERO, Vector3(2.2, 0.8, 0.8), 0.0, 8)
+		"frostmint":
+			Build.sphere(root, 0.2, MINT, Vector3.ZERO, Vector3(0.5, 0.25, 1.2), 0.15, 8)
+			Build.sphere(root, 0.16, MINT.darkened(0.15), Vector3(0.08, 0.05, 0.0), Vector3(1.2, 0.25, 0.5), 0.15, 8)
+		"cocoaburr":
+			Build.sphere(root, 0.18, COCOA, Vector3.ZERO, Vector3.ONE, 0.0, 6)
+			Build.cylinder(root, 0.0, 0.05, 0.18, COCOA.darkened(0.2), Vector3(0.0, 0.2, 0.0))
 	return root
 
 static func _mushroom(parent: Node, pos: Vector3, size: float) -> void:

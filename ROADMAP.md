@@ -191,7 +191,7 @@ kitchen grows into several kitchens run by different cooks.
 | 4.3 | Cook types (built) | Different cooks with their own dishes: a baker for dry crops, a stew-maker for wet ones, a pickler whose food keeps for later cravings. |
 | 4.4 | Feasts (built) | Big dishes made from other dishes, so one kitchen feeds another. |
 | 4.5 | More helpers (built) | Two more kinds of helper, so there is a ladder to climb: for example snails that carry heavy loads and moths that work at night. |
-| 4.6 | More crops | Four more plants, including the Belly Wetland's own. |
+| 4.6 | More crops (built) | Four more plants, including the Belly Wetland's own. |
 
 **Finish line:** a new player reaches the roll in about two hours and wants to keep going.
 
