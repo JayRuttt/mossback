@@ -94,9 +94,36 @@ const PLANTS := {
 		"unlock": "cocoaburr_seeds", "word": "chocolate",
 		"likes": ["warm"], "hates": ["damp"],
 	},
+	# ---- Four rare plants. Their seeds come from the Seed Bank ("bank" names the
+	# Seed Bank item), and once bought you have them in every garden.
+	# The slowest and richest plant in the game.
+	"goldroot": {
+		"name": "Golden Root", "grow_time": 240.0, "growth": 220.0, "sell": 200,
+		"unlock": "", "bank": "goldroot_seeds", "word": "gold",
+		"likes": ["dry"], "hates": ["shady"],
+	},
+	# Loves the wet and the dark. Made for the Rainy Hollow and the Beard Forest.
+	"rainbloom": {
+		"name": "Rain Bloom", "grow_time": 60.0, "growth": 30.0, "sell": 26,
+		"unlock": "", "bank": "rainbloom_seeds", "word": "petals",
+		"likes": ["shady", "damp"],
+	},
+	# Not much growth, but it cheers the giant up five times as much as other food.
+	"gigglegourd": {
+		"name": "Giggle Gourd", "grow_time": 90.0, "growth": 25.0, "sell": 20,
+		"unlock": "", "bank": "gigglegourd_seeds", "word": "something funny",
+		"likes": ["warm"], "cheer": 0.1,
+	},
+	# Two pods on every stalk: each picking gives one extra.
+	"twinpea": {
+		"name": "Twin Pea", "grow_time": 50.0, "growth": 14.0, "sell": 12,
+		"unlock": "", "bank": "twinpea_seeds", "word": "peas",
+		"likes": ["sunny"], "hates": ["damp"], "twin": true,
+	},
 }
 const PLANT_ORDER := ["moss", "glowcap", "honeybell", "beardberry", "sunmelon", "dewcup", "pipberry", "humclover",
-	"pepperpod", "doughroot", "fizzcap", "sugarreed", "boglily", "mudbean", "frostmint", "cocoaburr"]
+	"pepperpod", "doughroot", "fizzcap", "sugarreed", "boglily", "mudbean", "frostmint", "cocoaburr",
+	"goldroot", "rainbloom", "gigglegourd", "twinpea"]
 ## The key that picks each seed, in the same order. Z and X also step through them.
 ## Seeds after the twelfth have no key of their own: step to them with Z and X.
 const SEED_KEYS := ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
@@ -682,8 +709,17 @@ const BANK_UPGRADES := {
 		"desc": "A beetle remembers you. Every new garden starts with one helper beetle."},
 	"family_cookbook": {"name": "Family Cookbook", "costs": [10], "amount": 1,
 		"desc": "You remember every recipe you have ever found. New gardens start with them in the book."},
+	"goldroot_seeds": {"name": "Golden Root seeds", "costs": [12], "amount": 1,
+		"desc": "A rare plant. Takes four minutes to grow and is worth more than anything else raw. Likes dry soil, hates shade."},
+	"rainbloom_seeds": {"name": "Rain Bloom seeds", "costs": [12], "amount": 1,
+		"desc": "A rare plant. Loves shade and damp, so it thrives in the Beard Forest and all over the Rainy Hollow."},
+	"gigglegourd_seeds": {"name": "Giggle Gourd seeds", "costs": [12], "amount": 1,
+		"desc": "A rare plant. It makes the giant laugh in its sleep: each one lifts its mood five times as much as other food."},
+	"twinpea_seeds": {"name": "Twin Pea seeds", "costs": [12], "amount": 1,
+		"desc": "A rare plant. Two pods on every stalk, so each picking gives one extra. Likes sun, hates damp."},
 }
-const BANK_ORDER := ["pocket_money", "green_thumb", "big_appetite", "deep_pockets", "old_friend", "family_cookbook"]
+const BANK_ORDER := ["pocket_money", "green_thumb", "big_appetite", "deep_pockets", "old_friend", "family_cookbook",
+	"goldroot_seeds", "rainbloom_seeds", "gigglegourd_seeds", "twinpea_seeds"]
 
 
 # --------------------------------------------------------------- vine belts --

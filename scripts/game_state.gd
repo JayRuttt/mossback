@@ -202,6 +202,10 @@ func can_buy_more(id: String) -> bool:
 	return not has_upgrade(id)
 
 func is_seed_unlocked(plant_id: String) -> bool:
+	# Rare seeds come from the Seed Bank and are yours in every garden.
+	var bank_item: String = Balance.PLANTS[plant_id].get("bank", "")
+	if bank_item != "":
+		return bank_level(bank_item) > 0
 	var needed: String = Balance.PLANTS[plant_id]["unlock"]
 	return needed == "" or has_upgrade(needed)
 
@@ -277,6 +281,10 @@ func plant_notes(tile_index: int, plant_id: String) -> Array:
 			notes.append("Thirsty: it will not grow until the soil is watered")
 	if info.get("regrow", 0.0) > 0.0:
 		notes.append("A bush: it fruits again after each picking")
+	if info.get("twin", false):
+		notes.append("Twin pods: each picking gives one extra")
+	if info.get("cheer", 0.0) > 0.0:
+		notes.append("Funny food: cheers the giant up %d times as much" % int(round(float(info["cheer"]) / Balance.MOOD_PER_ITEM)))
 	if info.get("helps_neighbours", false):
 		notes.append("A good neighbour: patches beside it grow %d%% faster" % int(Balance.NEIGHBOUR_HELP * 100.0))
 	var help := neighbour_speed(tile_index)
@@ -531,6 +539,8 @@ func request_harvest(actor_id: int, tile_index: int) -> bool:
 	var amount := 2 if has_upgrade("trowel") else 1
 	if is_tile_loose(tile_index):
 		amount += Balance.HICCUP_BONUS   # shaken loose by a hiccup: a bonus harvest
+	if Balance.PLANTS[tile["plant"]].get("twin", false):
+		amount += 1                      # two pods on every stalk
 	for i in mini(amount, room):
 		bag.append(tile["plant"])
 	var regrow: float = Balance.PLANTS[tile["plant"]].get("regrow", 0.0)
@@ -724,10 +734,12 @@ func request_feed(actor_id: int) -> float:
 	bag.clear()
 	growth += gained
 	for plant_id in items:
+		# Some food is funnier than other food ("cheer").
+		var cheer: float = Balance.item(plant_id).get("cheer", Balance.MOOD_PER_ITEM)
 		if is_craved(plant_id):
-			contentment += Balance.MOOD_PER_CRAVED_ITEM
+			contentment += maxf(cheer, Balance.MOOD_PER_CRAVED_ITEM)
 		else:
-			contentment += Balance.MOOD_PER_ITEM
+			contentment += cheer
 	contentment = minf(1.0, contentment)
 	stats["fed"] += items.size()
 	fed.emit(actor_id, items, gained)

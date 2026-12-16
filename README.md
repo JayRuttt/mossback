@@ -117,6 +117,10 @@ To stop the game, press **Esc** and choose "Save and quit", or just close its wi
   Hollow. It always rains there: soil never dries out, but nowhere is sunny or dry, so
   every patch counts as shady and damp. Plants that love shade and damp thrive and sun
   lovers sulk. You pick the valley on the ending screen or the title screen.
+- The Seed Bank also sells the seeds of four rare plants, 12 golden seeds each, and
+  once bought they are yours in every garden: Golden Root (four minutes to grow, worth
+  the most), Rain Bloom (loves shade and damp), Giggle Gourd (cheers the giant up five
+  times as much) and Twin Pea (one extra per picking). That makes 20 plants.
 - The pause menu (Esc) has settings: volume, how loud the snoring is, mouse speed,
   flipping the mouse up and down, and fullscreen. They are remembered, and "Start
   over" does not reset them.
